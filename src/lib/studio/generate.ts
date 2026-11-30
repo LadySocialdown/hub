@@ -148,7 +148,7 @@ Réponds avec ce JSON :
   return { slides, caption: str(out.caption, 2200), hashtags: str(out.hashtags, 300), alt_text: str(out.alt_text, 300) };
 }
 
-const FRAME_SCHEMA = `{"title": "texte principal (8 mots max)", "sub": "petit texte (10 mots max, peut être vide)", "sticker": "none|poll|question|quiz|countdown|link", "sticker_text": "question du quiz, texte de la boîte à questions, nom de l'événement ou texte du lien (vide pour none et poll)", "opt_a": "réponse 1 (sondage ou quiz)", "opt_b": "réponse 2 (sondage ou quiz)", "bg": "photo|color", "photo_label": "description de la photo idéale si bg photo", "tone": "dark|light|pink"}`;
+const FRAME_SCHEMA = `{"title": "texte principal (8 mots max)", "sub": "petit texte (10 mots max, peut être vide)", "sticker": "none|poll|question|quiz|countdown|link", "sticker_text": "question du sondage ou du quiz, texte de la boîte à questions, nom de l'événement ou texte du lien (vide pour none)", "opt_a": "réponse 1 (sondage ou quiz)", "opt_b": "réponse 2 (sondage ou quiz)", "bg": "photo|color", "photo_label": "description de la photo idéale si bg photo", "tone": "dark|light|pink"}`;
 
 export async function generateStory(pub: StudioPublication, settings: StudioSettings, count = 3) {
   const out = await askJson<{ frames: Record<string, unknown>[] }>(
@@ -157,7 +157,7 @@ export async function generateStory(pub: StudioPublication, settings: StudioSett
 
 Crée une séquence de ${count} visuels de story Instagram qui se suivent.
 - Le premier visuel accroche (bg "photo" de préférence).
-- Au moins un visuel porte un élément interactif adapté à l'objectif (sondage ou question pour créer du lien, quiz pour apporter de la valeur, compte à rebours ou lien pour faire passer à l'action).
+- Au moins un visuel recommande un sticker Instagram adapté à l'objectif (sondage ou question pour créer du lien, quiz pour apporter de la valeur, compte à rebours ou lien pour faire passer à l'action). Le sticker sera ajouté dans Instagram au moment de publier : laisse-lui de la place, n'écris pas son contenu dans title ou sub.
 - Alterne les tones.
 
 Réponds avec ce JSON : {"frames": [${FRAME_SCHEMA}]}`,

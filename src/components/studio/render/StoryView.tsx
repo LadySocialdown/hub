@@ -3,7 +3,8 @@
 /* eslint-disable @next/next/no-img-element */
 import { useRef, type CSSProperties } from "react";
 import { Movable, elScale, type EditHandlers } from "./Movable";
-import { INSTA } from "@/lib/studio/theme";
+
+const STICKER_LABEL: Record<string, string> = { poll: "Sondage", question: "Question", quiz: "Quiz", countdown: "Compte à rebours", link: "Lien" };
 import { bodyFont, darkest, photoGradient, readable, storyTones, titleCss, type Look } from "@/lib/studio/look";
 import type { StoryFrame, StudioStyleId } from "@/types/studio";
 
@@ -18,8 +19,6 @@ export function StoryView({
   style,
   look,
   variant = "editor",
-  vote,
-  onVote,
   edit,
 }: {
   frame: StoryFrame;
@@ -28,8 +27,6 @@ export function StoryView({
   style: StudioStyleId;
   look: Look;
   variant?: "editor" | "export";
-  vote?: number;
-  onVote?: (k: number) => void;
   edit?: EditHandlers;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
@@ -54,8 +51,6 @@ export function StoryView({
     color: isPhotoBg ? readable(darkest(look), frame.text_color || look.colors.fond, look) : tc[1],
     fontFamily: bodyFont(look),
   };
-  const sticker: CSSProperties = { background: "#FFFFFF", borderRadius: 14, boxShadow: "0 4px 14px rgba(0,0,0,0.15)" };
-  const opts = [frame.opt_a || "Réponse 1", frame.opt_b || "Réponse 2"];
 
   return (
     <div ref={boxRef} style={box} onPointerDown={edit ? () => edit.onSelect(null) : undefined}>
@@ -89,55 +84,24 @@ export function StoryView({
             <span style={{ display: "block", fontSize: 14 * elScale(els, "sub"), textAlign: "center", opacity: 0.9, textShadow: isPhotoBg ? "0 1px 6px rgba(0,0,0,0.35)" : undefined }}>{frame.sub}</span>
           </Movable>
         )}
-        {frame.sticker !== "none" && (
-          <Movable k="sticker" el={els?.sticker} edit={edit} box={boxRef} flowStyle={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ display: "flex", flexDirection: "column", zoom: elScale(els, "sticker") }}>
-        {frame.sticker === "poll" && (
-          <div style={{ ...sticker, padding: 10, display: "flex", flexDirection: "column", gap: 6 }}>
-            {opts.map((label, k) => {
-              const w = vote === undefined ? 0 : k === vote ? 64 : 36;
-              return (
-                <button
-                  key={k}
-                  type="button"
-                  tabIndex={exp ? -1 : 0}
-                  onClick={() => onVote?.(k)}
-                  style={{ position: "relative", overflow: "hidden", display: "flex", alignItems: "center", gap: 8, minHeight: 36, padding: "0 12px", borderRadius: 10, border: `1px solid ${INSTA.border}`, background: "#FFFFFF", color: INSTA.text, fontSize: 13, fontWeight: 700, fontFamily: "inherit", cursor: onVote ? "pointer" : "default" }}
-                >
-                  <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${w}%`, background: `color-mix(in srgb, ${look.colors.accent} 45%, transparent)`, transition: "width 300ms ease" }} />
-                  <span style={{ position: "relative", flex: 1, textAlign: "left" }}>{label}</span>
-                  <span style={{ position: "relative" }}>{vote === undefined ? "" : k === vote ? "64 %" : "36 %"}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
-        {frame.sticker === "question" && (
-          <div style={{ ...sticker, overflow: "hidden", textAlign: "center" }}>
-            <div style={{ padding: 10, fontSize: 13, fontWeight: 700, color: "#FFFFFF", background: look.colors.detail }}>{frame.sticker_text}</div>
-            <div style={{ padding: 10, fontSize: 12, color: INSTA.muted }}>Écris quelque chose…</div>
-          </div>
-        )}
-        {frame.sticker === "quiz" && (
-          <div style={{ ...sticker, padding: 10, display: "flex", flexDirection: "column", gap: 6 }}>
-            <span style={{ fontSize: 13, fontWeight: 700, color: INSTA.text, textAlign: "center" }}>{frame.sticker_text}</span>
-            {opts.map((q, k) => (
-              <span key={k} style={{ padding: "6px 10px", borderRadius: 999, border: `1px solid ${INSTA.border}`, fontSize: 12, color: INSTA.text }}>{q}</span>
-            ))}
-          </div>
-        )}
-        {frame.sticker === "countdown" && (
-          <div style={{ ...sticker, padding: 12, textAlign: "center" }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: INSTA.text }}>{frame.sticker_text}</div>
-            <div style={{ ...titleCss("doux", look, 30), color: look.colors.detail }}>J-14</div>
-          </div>
-        )}
-        {frame.sticker === "link" && (
-          <span style={{ ...sticker, alignSelf: "center", display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 10, color: INSTA.link, fontSize: 13, fontWeight: 700 }}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" /><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" /></svg>
-            {frame.sticker_text}
-          </span>
-        )}
+        {frame.sticker !== "none" && !exp && (
+          <Movable k="sticker" el={els?.sticker} edit={edit} box={boxRef} flowStyle={{ display: "flex", justifyContent: "center" }}>
+            <div
+              style={{
+                zoom: elScale(els, "sticker"),
+                margin: "0 auto",
+                padding: "10px 14px",
+                borderRadius: 14,
+                border: "1.5px dashed rgba(255,255,255,0.85)",
+                background: "rgba(26,20,16,0.28)",
+                color: "#FFFFFF",
+                textAlign: "center",
+                fontSize: 11,
+                lineHeight: 1.35,
+              }}
+            >
+              <div style={{ fontWeight: 700, letterSpacing: "0.04em" }}>Emplacement du sticker {STICKER_LABEL[frame.sticker]}</div>
+              <div style={{ opacity: 0.85 }}>À ajouter dans Instagram</div>
             </div>
           </Movable>
         )}

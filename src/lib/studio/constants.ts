@@ -92,12 +92,31 @@ export const LAYOUTS: { id: SlideLayout; name: string; bars: string[] }[] = [
 
 export const STICKERS: { id: StickerKind; name: string; label: string; hint: string; defaultText: string }[] = [
   { id: "none", name: "Aucun", label: "", hint: "Un sticker fait réagir : sondage, question ou quiz augmentent les réponses.", defaultText: "" },
-  { id: "poll", name: "Sondage", label: "", hint: "Le sondage est parfait pour créer du lien en un clic.", defaultText: "" },
+  { id: "poll", name: "Sondage", label: "Question du sondage", hint: "Le sondage est parfait pour créer du lien en un clic.", defaultText: "" },
   { id: "question", name: "Question", label: "Texte de la boîte à questions", hint: "La boîte à questions te donne des idées de contenus.", defaultText: "Ta question pour moi" },
   { id: "quiz", name: "Quiz", label: "Question du quiz", hint: "Le quiz apprend en jouant, idéal pour ton expertise.", defaultText: "Ta question de quiz" },
   { id: "countdown", name: "Compte à rebours", label: "Nom de l'événement", hint: "Le compte à rebours crée l’attente avant un lancement.", defaultText: "Mon prochain lancement" },
   { id: "link", name: "Lien", label: "Texte du lien", hint: "Le lien envoie vers ta boutique ou ta prise de rendez-vous.", defaultText: "Découvrir" },
 ];
+
+/** Stickers conseillés selon l'objectif du contenu. */
+export const STICKERS_FOR_OBJECTIVE: Record<string, StickerKind[]> = {
+  "Faire découvrir": ["poll", "question"],
+  "Apporter de la valeur": ["quiz", "question"],
+  "Créer du lien": ["poll", "question"],
+  Rassurer: ["question", "quiz"],
+  "Faire passer à l'action": ["link", "countdown"],
+};
+
+/** Texte prêt à recopier dans Instagram pour un sticker. */
+export function stickerRecap(f: { sticker: StickerKind; sticker_text: string; opt_a: string; opt_b: string }) {
+  const name = STICKERS.find((s) => s.id === f.sticker)?.name ?? "";
+  if (f.sticker === "none") return "";
+  if (f.sticker === "poll" || f.sticker === "quiz") {
+    return [`${name} : ${f.sticker_text}`.trim(), `Réponse 1 : ${f.opt_a}`, `Réponse 2 : ${f.opt_b}`].join("\n");
+  }
+  return `${name} : ${f.sticker_text}`;
+}
 
 export const TITLE_FONTS = ["Cormorant Garamond", "Playfair Display", "Lora", "Montserrat", "Poppins"];
 export const BODY_FONTS = ["DM Sans", "Montserrat", "Poppins", "Lora"];

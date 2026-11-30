@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { MAX_FRAMES, STICKERS, STYLES } from "@/lib/studio/constants";
+import { MAX_FRAMES, STICKERS, STICKERS_FOR_OBJECTIVE, STYLES, stickerRecap } from "@/lib/studio/constants";
 import { styleSwatch, titleCss, type Look } from "@/lib/studio/look";
 import { STRIP_BG, STRIP_FG } from "@/lib/studio/theme";
 import type { ElementKey, ElementStyle, StickerKind, StoryFrame, StudioStyleId } from "@/types/studio";
@@ -33,7 +33,6 @@ export function StoryEditor({ pub, settings, objectiveCounts, remainingPlanned, 
   const [sel, setSel] = useState(0);
   const [style, setStyle] = useState<StudioStyleId>(pub.style === "ref" ? "doux" : pub.style);
   const [objective, setObjective] = useState(pub.objective);
-  const [votes, setVotes] = useState<Record<number, number>>({});
   const [status, setStatus] = useState(pub.status);
   const [count, setCount] = useState(3);
   const [adapting, setAdapting] = useState(false);
@@ -44,6 +43,13 @@ export function StoryEditor({ pub, settings, objectiveCounts, remainingPlanned, 
   const [creditsOpen, setCreditsOpen] = useState(false);
   const [mtab, setMtab] = useState(0);
   const [selEl, setSelEl] = useState<ElementKey | null>(null);
+  const [copied, setCopied] = useState<number | null>(null);
+  const copy = (text: string, k: number) => {
+    navigator.clipboard?.writeText(text).then(() => {
+      setCopied(k);
+      setTimeout(() => setCopied(null), 1500);
+    });
+  };
   const gen = useGenerate();
   const exportRefs = useRef<(HTMLDivElement | null)[]>([]);
 
@@ -192,11 +198,13 @@ export function StoryEditor({ pub, settings, objectiveCounts, remainingPlanned, 
   );
 
   const stickerDef = STICKERS.find((s) => s.id === f.sticker) ?? STICKERS[0];
-  const hasStickerText = ["question", "quiz", "countdown", "link"].includes(f.sticker);
+  const hasStickerText = f.sticker !== "none";
+  const advised = STICKERS_FOR_OBJECTIVE[objective] ?? [];
+  const recap = stickerRecap(f);
 
   const preview = (
     <div className="flex min-w-0 flex-[0_1_300px] flex-col items-center gap-2.5">
-      <StoryView frame={f} index={i} total={n} style={style} look={look} vote={votes[i]} onVote={(k) => setVotes((v) => ({ ...v, [i]: k }))} edit={editHandlers} />
+      <StoryView frame={f} index={i} total={n} style={style} look={look} edit={editHandlers} />
       <span className="text-[13px]">Visuel {i + 1} / {n}</span>
       {toolbar}
     </div>
@@ -213,24 +221,6 @@ export function StoryEditor({ pub, settings, objectiveCounts, remainingPlanned, 
         <label htmlFor="st-sub" className={lbl}>Petit texte</label>
         <input id="st-sub" type="text" className={`${field} text-sm`} value={f.sub} onChange={(e) => upd({ sub: e.target.value })} />
       </div>
-      {hasStickerText && (
-        <div className="flex flex-col gap-1">
-          <label htmlFor="st-sticker" className={lbl}>{stickerDef.label}</label>
-          <input id="st-sticker" type="text" className={`${field} text-sm`} value={f.sticker_text} onChange={(e) => upd({ sticker_text: e.target.value })} />
-        </div>
-      )}
-      {(f.sticker === "poll" || f.sticker === "quiz") && (
-        <div className="flex gap-2">
-          <div className="flex flex-1 flex-col gap-1">
-            <label htmlFor="opt-a" className={lbl}>Réponse 1</label>
-            <input id="opt-a" type="text" className={`${field} min-w-0 text-sm`} value={f.opt_a} onChange={(e) => upd({ opt_a: e.target.value })} />
-          </div>
-          <div className="flex flex-1 flex-col gap-1">
-            <label htmlFor="opt-b" className={lbl}>Réponse 2</label>
-            <input id="opt-b" type="text" className={`${field} min-w-0 text-sm`} value={f.opt_b} onChange={(e) => upd({ opt_b: e.target.value })} />
-          </div>
-        </div>
-      )}
       <p className={`m-0 mt-auto text-xs ${muted}`}>Garde un texte court : une story se lit en 5 secondes.</p>
     </div>
   );
@@ -288,21 +278,52 @@ export function StoryEditor({ pub, settings, objectiveCounts, remainingPlanned, 
   const stickerPanel = (
     <div className={`${panel} gap-3`}>
       <div className="flex flex-col gap-0.5">
-        <h2 className={h2}>2. Élément interactif</h2>
-        <span className={`text-[13px] ${muted}`}>{stickerDef.hint}</span>
+        <h2 className={h2}>2. Sticker à ajouter dans Instagram</h2>
+        <span className={`text-[13px] ${muted}`}>
+          Les stickers s&apos;ajoutent dans Instagram au moment de publier. Le studio te dit lequel mettre et quoi écrire, et garde sa place libre sur ton visuel.
+        </span>
       </div>
-      <div role="group" aria-label="Éléments interactifs" className="grid grid-cols-3 gap-2">
+      <div role="group" aria-label="Sticker recommandé" className="grid grid-cols-3 gap-2">
         {STICKERS.map((k) => {
           const on = k.id === f.sticker;
+          const good = advised.includes(k.id);
           return (
             <button key={k.id} type="button" aria-pressed={on}
               onClick={() => upd({ sticker: k.id, sticker_text: f.sticker_text || k.defaultText, opt_a: f.opt_a || "Oui", opt_b: f.opt_b || "Non" })}
-              className={`min-h-11 rounded-xl bg-[var(--ivoire)] px-1.5 py-1 text-xs font-bold text-[var(--cacao)] ${on ? "border-2 border-[var(--cacao)]" : "border border-[var(--mocha-light)]"}`}>
+              className={`flex min-h-11 flex-col items-center justify-center rounded-xl bg-[var(--ivoire)] px-1.5 py-1 text-xs font-bold text-[var(--cacao)] ${on ? "border-2 border-[var(--cacao)]" : "border border-[var(--mocha-light)]"}`}>
               {k.name}
+              {good && <span className="text-[10px] font-normal text-[var(--mocha)]">Conseillé</span>}
             </button>
           );
         })}
       </div>
+      <span className={`text-xs ${muted}`}>
+        {f.sticker === "none" ? `Pour ton objectif « ${objective} », un ${advised.map((x) => STICKERS.find((s) => s.id === x)?.name.toLowerCase()).join(" ou un ")} fera réagir.` : stickerDef.hint}
+      </span>
+      {hasStickerText && (
+        <div className="flex flex-col gap-2.5 rounded-[14px] bg-[var(--sable)] p-3.5">
+          <div className="flex flex-col gap-1">
+            <label htmlFor="st-sticker" className={lbl}>{stickerDef.label}</label>
+            <input id="st-sticker" type="text" className={`${field} text-sm`} value={f.sticker_text} onChange={(e) => upd({ sticker_text: e.target.value })} />
+          </div>
+          {(f.sticker === "poll" || f.sticker === "quiz") && (
+            <div className="flex gap-2">
+              <div className="flex flex-1 flex-col gap-1">
+                <label htmlFor="opt-a" className={lbl}>Réponse 1</label>
+                <input id="opt-a" type="text" className={`${field} min-w-0 text-sm`} value={f.opt_a} onChange={(e) => upd({ opt_a: e.target.value })} />
+              </div>
+              <div className="flex flex-1 flex-col gap-1">
+                <label htmlFor="opt-b" className={lbl}>Réponse 2</label>
+                <input id="opt-b" type="text" className={`${field} min-w-0 text-sm`} value={f.opt_b} onChange={(e) => upd({ opt_b: e.target.value })} />
+              </div>
+            </div>
+          )}
+          <button type="button" onClick={() => copy(recap, i)} className="min-h-10 self-start rounded-full border border-[var(--cacao)] bg-transparent px-4 text-[13px] text-[var(--cacao)]">
+            {copied === i ? "Copié" : "Copier le texte du sticker"}
+          </button>
+          <span className={`text-xs ${muted}`}>Sur ton visuel, un cadre en pointillés montre où le placer. Glisse-le pour choisir l&apos;endroit : il n&apos;apparaît pas sur l&apos;image exportée.</span>
+        </div>
+      )}
     </div>
   );
 
@@ -330,7 +351,7 @@ export function StoryEditor({ pub, settings, objectiveCounts, remainingPlanned, 
   const hints = (
     <>
       <span className={`text-center text-[13px] ${muted}`}>{n} visuel{n > 1 ? "s" : ""} dans cette séquence, soit {n} crédit{n > 1 ? "s" : ""}.</span>
-      <span className={`text-center text-xs ${muted}`}>Les éléments interactifs sont exportés comme repères : recrée-les dans Instagram au moment de publier.</span>
+      <span className={`text-center text-xs ${muted}`}>Tes stickers s&apos;ajoutent dans Instagram au moment de publier : ils ne figurent pas sur les images.</span>
     </>
   );
 
@@ -348,6 +369,21 @@ export function StoryEditor({ pub, settings, objectiveCounts, remainingPlanned, 
           : "min-h-[52px] rounded-full border-none bg-[var(--cacao)] text-[15px] font-bold text-[var(--ivoire)] disabled:opacity-60"}>
         {exporting ? "Export des images…" : `Valider et programmer (${n} crédit${n > 1 ? "s" : ""})`}
       </button>
+      {programmed && frames.some((x) => x.sticker !== "none") && (
+        <div className="flex flex-col gap-2 rounded-[14px] border border-[var(--mocha-light)] bg-white p-3.5">
+          <span className="text-sm font-bold">Au moment de publier, ajoute dans Instagram :</span>
+          {frames.map((x, k) =>
+            x.sticker === "none" ? null : (
+              <div key={k} className="flex items-start justify-between gap-2 text-[13px]">
+                <span className="whitespace-pre-line"><strong>Visuel {k + 1}</strong> · {stickerRecap(x)}</span>
+                <button type="button" onClick={() => copy(stickerRecap(x), 100 + k)} className="min-h-9 flex-none rounded-full border border-[var(--mocha)]/40 px-3 text-xs text-[var(--cacao)]">
+                  {copied === 100 + k ? "Copié" : "Copier"}
+                </button>
+              </div>
+            ),
+          )}
+        </div>
+      )}
       {programmed && (images.length > 0 || pub.export_urls.length > 0) && (
         <button type="button" onClick={() => (images.length ? downloadAll(images, slugify(pub.title)) : pub.export_urls.forEach((u) => window.open(u, "_blank")))}
           className="min-h-11 rounded-full border border-[var(--cacao)] bg-transparent text-sm text-[var(--cacao)]">
@@ -374,14 +410,14 @@ export function StoryEditor({ pub, settings, objectiveCounts, remainingPlanned, 
   );
 
   if (isMobile) {
-    const tabs = ["Textes", "1. Style", "2. Interactif", "3. Fond"];
+    const tabs = ["Textes", "1. Style", "2. Sticker", "3. Fond"];
     return (
       <div className="flex flex-col gap-3 px-4 pb-44 pt-4">
         {shared}
         {mobileHeader}
         <div className="flex flex-col items-center gap-1.5">
           <Scaled base={270} width={200} ratio={16 / 9}>
-            <StoryView frame={f} index={i} total={n} style={style} look={look} vote={votes[i]} onVote={(k) => setVotes((v) => ({ ...v, [i]: k }))} edit={editHandlers} />
+            <StoryView frame={f} index={i} total={n} style={style} look={look} edit={editHandlers} />
           </Scaled>
           <span className="text-[13px]">Visuel {i + 1} / {n}</span>
           {toolbar}
