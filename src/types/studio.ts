@@ -126,6 +126,14 @@ export type StudioPublication = {
   derived_from: string | null;
   rewrites_used: number;
   export_urls: string[];
+  series_id?: string | null;
+  campaign_id?: string | null;
+  parcours?: "decouverte" | "confiance" | "vente" | null;
+  problem?: string;
+  key_message?: string;
+  stats?: import("./cahier").ContentStats | null;
+  stats_source?: "capture" | "manuel" | "instagram" | null;
+  objective_reached?: boolean | null;
   created_at: string;
   updated_at: string;
 }

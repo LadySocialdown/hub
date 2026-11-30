@@ -627,6 +627,42 @@ export interface Database {
         Update: Partial<import("./studio").CreditLedgerRow>;
         Relationships: [];
       };
+      cahier_months: {
+        Row: import("./cahier").CahierMonth;
+        Insert: Partial<import("./cahier").CahierMonth> & { user_id: string; month: string };
+        Update: Partial<import("./cahier").CahierMonth>;
+        Relationships: [];
+      };
+      cahier_strategy: {
+        Row: import("./cahier").CahierStrategy;
+        Insert: Partial<import("./cahier").CahierStrategy> & { user_id: string };
+        Update: Partial<import("./cahier").CahierStrategy>;
+        Relationships: [];
+      };
+      cahier_charte: {
+        Row: import("./cahier").CahierCharte;
+        Insert: Partial<import("./cahier").CahierCharte> & { user_id: string };
+        Update: Partial<import("./cahier").CahierCharte>;
+        Relationships: [];
+      };
+      cahier_campaigns: {
+        Row: import("./cahier").CahierCampaign;
+        Insert: Partial<import("./cahier").CahierCampaign> & { user_id: string; offer: string; open_date: string };
+        Update: Partial<import("./cahier").CahierCampaign>;
+        Relationships: [];
+      };
+      cahier_series: {
+        Row: import("./cahier").CahierSeries;
+        Insert: Partial<import("./cahier").CahierSeries> & { user_id: string; name: string };
+        Update: Partial<import("./cahier").CahierSeries>;
+        Relationships: [];
+      };
+      cahier_ideas: {
+        Row: import("./cahier").CahierIdea;
+        Insert: Partial<import("./cahier").CahierIdea> & { user_id: string; title: string };
+        Update: Partial<import("./cahier").CahierIdea>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
