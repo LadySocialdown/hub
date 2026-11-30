@@ -3,8 +3,6 @@
 /* eslint-disable @next/next/no-img-element */
 import { useRef, type CSSProperties } from "react";
 import { Movable, elScale, type EditHandlers } from "./Movable";
-
-const STICKER_LABEL: Record<string, string> = { poll: "Sondage", question: "Question", quiz: "Quiz", countdown: "Compte à rebours", link: "Lien" };
 import { bodyFont, darkest, photoGradient, readable, storyTones, titleCss, type Look } from "@/lib/studio/look";
 import type { StoryFrame, StudioStyleId } from "@/types/studio";
 
@@ -82,27 +80,6 @@ export function StoryView({
         {!!frame.sub && (
           <Movable k="sub" el={els?.sub} edit={edit} box={boxRef}>
             <span style={{ display: "block", fontSize: 14 * elScale(els, "sub"), textAlign: "center", opacity: 0.9, textShadow: isPhotoBg ? "0 1px 6px rgba(0,0,0,0.35)" : undefined }}>{frame.sub}</span>
-          </Movable>
-        )}
-        {frame.sticker !== "none" && !exp && (
-          <Movable k="sticker" el={els?.sticker} edit={edit} box={boxRef} flowStyle={{ display: "flex", justifyContent: "center" }}>
-            <div
-              style={{
-                zoom: elScale(els, "sticker"),
-                margin: "0 auto",
-                padding: "10px 14px",
-                borderRadius: 14,
-                border: "1.5px dashed rgba(255,255,255,0.85)",
-                background: "rgba(26,20,16,0.28)",
-                color: "#FFFFFF",
-                textAlign: "center",
-                fontSize: 11,
-                lineHeight: 1.35,
-              }}
-            >
-              <div style={{ fontWeight: 700, letterSpacing: "0.04em" }}>Emplacement du sticker {STICKER_LABEL[frame.sticker]}</div>
-              <div style={{ opacity: 0.85 }}>À ajouter dans Instagram</div>
-            </div>
           </Movable>
         )}
       </div>
