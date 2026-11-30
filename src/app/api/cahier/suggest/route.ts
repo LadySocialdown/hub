@@ -16,7 +16,10 @@ const strList = (v: unknown, n: number) =>
 export async function POST(req: Request) {
   const { userId } = await auth();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const { kind, objective, tutoiement } = (await req.json()) as { kind: string; objective?: string; tutoiement?: boolean };
+  const { kind, objective, tutoiement, series } = (await req.json()) as {
+    kind: string; objective?: string; tutoiement?: boolean;
+    series?: { name: string; description: string; format: string; pillar: string; ideas: string[] };
+  };
   const [settings, strategy, charte] = await Promise.all([getSettings(userId), getStrategy(userId), getCharte(userId)]);
   if (!settings) return NextResponse.json({ error: "Enregistre d'abord tes réglages du studio." }, { status: 400 });
 
@@ -53,6 +56,14 @@ Propose 3 nouveaux appels à l'action Instagram pour l'objectif « ${objective} 
 Chacun fait 10 mots maximum.
 {"ctas": ["...", "...", "..."]}`, 400);
       return NextResponse.json({ ctas: strList(out.ctas, 3) });
+    }
+    if (kind === "episodes" && series) {
+      const out = await askJson<Record<string, unknown>>(SYSTEM, `${ctx}
+
+Propose 4 nouveaux épisodes pour la série récurrente « ${series.name} »${series.description ? ` (${series.description})` : ""}, format ${series.format}, pilier « ${series.pillar} ».
+Chaque épisode : un sujet précis en une phrase courte (70 caractères max), différent de : ${JSON.stringify(series.ideas.slice(0, 20))}.
+{"episodes": ["...", "...", "...", "..."]}`, 500);
+      return NextResponse.json({ episodes: strList(out.episodes, 4) });
     }
     return NextResponse.json({ error: "Demande inconnue." }, { status: 400 });
   } catch (e) {

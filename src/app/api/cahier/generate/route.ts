@@ -60,6 +60,7 @@ export async function POST(req: Request) {
         planned_objective: s.objective,
         kpi: kpiFor(s.format, s.objective),
         ...ideas[i],
+        title: s.campaign_title ?? ideas[i].title,
         style: settings.default_style,
         source: "cahier" as const,
         status: "a_creer" as const,
