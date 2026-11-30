@@ -1,6 +1,6 @@
 import "server-only";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import type { CahierCharte, CahierStrategy } from "@/types/cahier";
+import type { CahierCampaign, CahierCharte, CahierIdea, CahierMonth, CahierSeries, CahierStrategy } from "@/types/cahier";
 
 export function defaultStrategy(userId: string): CahierStrategy {
   return {
@@ -55,4 +55,37 @@ export async function getCharte(userId: string): Promise<CahierCharte | null> {
 /** Nettoie une liste de textes reçue du navigateur. */
 export function cleanList(v: unknown, max = 20, len = 160): string[] {
   return Array.isArray(v) ? v.filter((x) => typeof x === "string").map((x) => x.trim().slice(0, len)).filter(Boolean).slice(0, max) : [];
+}
+
+export function defaultMonth(userId: string, month: string, postsPerWeek: number): CahierMonth {
+  const ppw = ([3, 5, 7] as const).reduce((a, b) => (Math.abs(b - postsPerWeek) < Math.abs(a - postsPerWeek) ? b : a), 5 as 3 | 5 | 7);
+  return { user_id: userId, month, objective: "visibilite", posts_per_week: ppw, temps_forts: [], generated_at: null, updated_at: new Date().toISOString() };
+}
+
+export async function getMonth(userId: string, month: string): Promise<CahierMonth | null> {
+  const supabase = createServerSupabaseClient();
+  const { data, error } = await supabase.from("cahier_months").select("*").eq("user_id", userId).eq("month", month).maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data as CahierMonth | null) ?? null;
+}
+
+export async function listIdeas(userId: string): Promise<CahierIdea[]> {
+  const supabase = createServerSupabaseClient();
+  const { data, error } = await supabase.from("cahier_ideas").select("*").eq("user_id", userId).order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as CahierIdea[];
+}
+
+export async function listSeries(userId: string): Promise<CahierSeries[]> {
+  const supabase = createServerSupabaseClient();
+  const { data, error } = await supabase.from("cahier_series").select("*").eq("user_id", userId).order("created_at");
+  if (error) throw new Error(error.message);
+  return (data ?? []) as CahierSeries[];
+}
+
+export async function listCampaigns(userId: string): Promise<CahierCampaign[]> {
+  const supabase = createServerSupabaseClient();
+  const { data, error } = await supabase.from("cahier_campaigns").select("*").eq("user_id", userId).order("open_date");
+  if (error) throw new Error(error.message);
+  return (data ?? []) as CahierCampaign[];
 }

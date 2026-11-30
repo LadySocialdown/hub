@@ -1,5 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
+import { parcoursOf } from "@/lib/cahier/plan";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { KPIS, MAX_FRAMES, MAX_SLIDES, OBJECTIVES } from "@/lib/studio/constants";
 import { InsufficientCreditsError, consumeCredits, creditsUsedFor } from "@/lib/studio/credits";
@@ -25,10 +26,17 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   if (typeof b.alt_text === "string") patch.alt_text = b.alt_text.slice(0, 300);
   if (typeof b.hook === "string") patch.hook = b.hook.slice(0, 140);
   if (typeof b.cta === "string") patch.cta = b.cta.slice(0, 140);
+  if (typeof b.title === "string" && b.title.trim()) patch.title = b.title.trim().slice(0, 140);
+  if (typeof b.visual_idea === "string") patch.visual_idea = b.visual_idea.slice(0, 300);
+  if (typeof b.problem === "string") patch.problem = b.problem.slice(0, 160);
+  if (typeof b.key_message === "string") patch.key_message = b.key_message.slice(0, 160);
+  if (typeof b.pillar === "string" && b.pillar) patch.pillar = b.pillar.slice(0, 40);
+  if (b.format && pub.status === "a_creer" && ["carrousel", "story", "reel"].includes(b.format)) patch.format = b.format;
   if (typeof b.style === "string" && STYLES.includes(b.style)) patch.style = b.style;
   if (typeof b.objective === "string" && (OBJECTIVES as readonly string[]).includes(b.objective)) {
     patch.objective = b.objective;
     patch.kpi = KPIS[b.objective];
+    patch.parcours = parcoursOf(b.objective);
   }
   if (b.content && pub.status !== "a_creer") {
     if (pub.format === "carrousel" && Array.isArray(b.content.slides)) {

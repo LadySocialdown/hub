@@ -71,6 +71,7 @@ export type PlanSlot = {
   source: "cahier" | "serie" | "campagne";
   series_id?: string;
   campaign_title?: string;
+  campaign_id?: string;
   temps_fort?: string;
 };
 
@@ -95,7 +96,7 @@ export function planMonth(opts: {
   pillars: StudioPillar[];
   tempsForts: TempsFort[];
   series?: CahierSeries[];
-  campaigns?: { offer: string; open_date: string; items: CampaignItem[] }[];
+  campaigns?: { id?: string; offer: string; open_date: string; items: CampaignItem[] }[];
   preferredTime?: string;
 }): PlanSlot[] {
   const { month, objective, postsPerWeek, pillars, tempsForts } = opts;
@@ -164,7 +165,7 @@ export function planMonth(opts: {
       const lastPillar = pillars[pillars.length - 1]?.name ?? "";
       const slot: PlanSlot = {
         date: iso, time: DEFAULT_TIME[it.format], format: it.format, pillar: lastPillar, objective: it.objective,
-        parcours: parcoursOf(it.objective), source: "campagne", campaign_title: it.title,
+        parcours: parcoursOf(it.objective), source: "campagne", campaign_title: it.title, campaign_id: c.id,
       };
       const at = slots.findIndex((x) => x.date === iso && x.source === "cahier" && x.format === it.format);
       if (at >= 0) slots[at] = slot;

@@ -1,6 +1,36 @@
-import { redirect } from "next/navigation";
+import { CahierDashboard } from "@/components/cahier/dashboard/CahierDashboard";
+import { defaultMonth, getMonth, getStrategy, listIdeas } from "@/lib/cahier/data";
+import { currentMonth, monthPublications, requireCahierUser } from "@/lib/cahier/page";
+import { isoDate } from "@/lib/cahier/plan";
+import { getBalance } from "@/lib/studio/credits";
 
-// Le tableau de bord arrive à l'étape suivante : en attendant, on ouvre la stratégie.
-export default function CahierPage() {
-  redirect("/dashboard/cahier/strategie");
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Tableau de bord · Cahier de bord" };
+
+export default async function CahierPage({ searchParams }: { searchParams: Promise<{ mois?: string }> }) {
+  const { userId, settings } = await requireCahierUser();
+  const now = new Date();
+  const cur = currentMonth(now);
+  const next = currentMonth(new Date(now.getFullYear(), now.getMonth() + 1, 1));
+  const sp = await searchParams;
+  // Mois en cours et mois suivant uniquement (on prépare, on ne remonte pas le temps ici).
+  const month = sp.mois === next ? next : cur;
+
+  const [mo, pubs, ideas, strategy, balance] = await Promise.all([
+    getMonth(userId, month), monthPublications(userId, month), listIdeas(userId), getStrategy(userId), getBalance(userId),
+  ]);
+  return (
+    <CahierDashboard
+      key={month}
+      month={month}
+      today={isoDate(now)}
+      nextMonth={month === cur ? next : null}
+      settings={settings}
+      initialMonth={mo ?? defaultMonth(userId, month, settings.posts_per_week)}
+      initialPubs={pubs}
+      initialIdeas={ideas}
+      strategy={strategy}
+      balance={balance}
+    />
+  );
 }
