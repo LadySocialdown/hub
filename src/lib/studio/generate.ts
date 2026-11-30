@@ -54,7 +54,7 @@ Appel à l'action : ${pub.cta || "à proposer, adapté à l'objectif"}
 Idée de visuel : ${pub.visual_idea || "libre"}`;
 }
 
-async function askJson<T>(sys: string, content: Anthropic.MessageParam["content"], maxTokens = 2500): Promise<T> {
+export async function askJson<T>(sys: string, content: Anthropic.MessageParam["content"], maxTokens = 2500): Promise<T> {
   const c = client();
   let lastError: unknown;
   for (let attempt = 1; attempt <= 2; attempt++) {
