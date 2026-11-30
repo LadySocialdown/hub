@@ -16,8 +16,10 @@ export async function PUT(req: Request) {
   const b = (await req.json()) as Partial<CahierCharte>;
   const ctas: Record<string, string[]> = {};
   for (const o of OBJECTIVES) ctas[o] = cleanList(b.ctas?.[o], 10, 140);
-  const hashtags: Record<string, string> = {};
-  for (const [k, v] of Object.entries(b.hashtags ?? {}).slice(0, 6)) hashtags[k.slice(0, 40)] = String(v ?? "").slice(0, 600);
+  // Mots-clés par pilier (stockés dans la colonne « hashtags »).
+  const hashtags: Record<string, string[]> = {};
+  for (const [k, v] of Object.entries(b.hashtags ?? {}).slice(0, 6))
+    hashtags[k.slice(0, 40)] = (Array.isArray(v) ? v : []).map((x) => String(x).replace(/#/g, "").trim().slice(0, 60)).filter(Boolean).slice(0, 15);
   const row = {
     user_id: userId,
     tutoiement: b.tutoiement !== false,

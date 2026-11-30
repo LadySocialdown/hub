@@ -45,7 +45,7 @@ export type CahierCharte = {
   emojis_maison: string[];
   signature: string;
   ctas: Record<string, string[]>; // objectif → appels à l'action
-  hashtags: Record<string, string>; // pilier → hashtags
+  hashtags: Record<string, string[]>; // pilier → mots-clés (la colonne garde son ancien nom)
   updated_at: string;
 };
 

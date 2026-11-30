@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Plus, Sparkles, X } from "lucide-react";
-import { card, field, muted, textarea } from "@/components/studio/ui";
+import { card, field, muted } from "@/components/studio/ui";
 import { OBJECTIVES } from "@/lib/cahier/plan";
 import { pillarColor } from "@/lib/studio/theme";
 import type { CahierCharte } from "@/types/cahier";
@@ -22,20 +22,20 @@ function samplecaption(c: CahierCharte, envie: string, pillar: string) {
   const opener = c.chaleur <= 2
     ? `${tu ? "Tu veux" : "Vous voulez"} ${tu ? want : want.replace(/\bte\b/g, "vous").replace(/\bton\b/g, "votre").replace(/\bta\b/g, "votre")} ?`
     : `Trois points pour ${want.replace(/^(.)/, (m) => m)}.`;
+  const kw = (c.hashtags[pillar] ?? [])[0];
+  const about = kw ? ` sur « ${kw} »` : "";
   const middle = c.legerete <= 2
-    ? `Je ${tu ? "t'" : "vous "}explique tout, simplement.${em(e1)}`
-    : `Voici la méthode que j'applique au quotidien, étape par étape.${em(e1)}`;
+    ? `Je ${tu ? "t'" : "vous "}explique tout${about}, simplement.${em(e1)}`
+    : `Voici la méthode que j'applique au quotidien${about}, étape par étape.${em(e1)}`;
   const ctaList = c.ctas["Apporter de la valeur"] ?? [];
   const cta = (ctaList[0] || (tu ? "Enregistre ce post pour plus tard" : "Enregistrez ce post pour plus tard")) + (c.emojis === 2 ? " " + e2 + e1 : em(e2));
-  const tags = c.hashtags[pillar] ?? "";
-  return [opener, middle, cta, c.signature, tags].filter(Boolean).join("\n\n");
+  return [opener, middle, cta, c.signature].filter(Boolean).join("\n\n");
 }
 
 export function CharteForm({ initial, pillars, envie }: { initial: CahierCharte; pillars: StudioPillar[]; envie: string }) {
   const [c, setC] = useState(initial);
   const [ai, setAi] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState<string | null>(null);
   const { state, save } = useDebouncedSave("/api/cahier/charte");
 
   const update = (patch: Partial<CahierCharte>) => {
@@ -68,7 +68,7 @@ export function CharteForm({ initial, pillars, envie }: { initial: CahierCharte;
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <PageIntro kicker="Ma charte éditoriale" title="Ta façon" italic="de parler"
-          text="Ton ton, tes mots, tes emojis, tes appels à l'action et tes hashtags. Le studio les applique à chaque légende et chaque slide, pour que tout sonne comme toi." />
+          text="Ton ton, tes mots, tes emojis, tes appels à l'action et tes mots-clés. Le studio les applique à chaque légende et chaque slide, pour que tout sonne comme toi." />
         <SaveBadge state={state} />
       </div>
       {error && <p role="alert" className="m-0 text-sm text-[var(--cacao)]">{error}</p>}
@@ -154,25 +154,17 @@ export function CharteForm({ initial, pillars, envie }: { initial: CahierCharte;
 
           <section aria-labelledby="t-tags" className={`${card} flex flex-col gap-4 p-6`}>
             <div className="flex flex-col gap-1">
-              <h2 id="t-tags" className={h2}>4. Tes groupes de hashtags</h2>
-              <p className={`m-0 text-sm ${muted}`}>Un groupe par pilier : le studio ajoute le bon groupe selon le pilier du contenu.</p>
+              <h2 id="t-tags" className={h2}>4. Tes mots-clés</h2>
+              <p className={`m-0 text-sm ${muted}`}>Les mots que ta cliente tape dans la recherche Instagram. Le studio les glisse naturellement dans tes légendes et tes slides, selon le pilier du contenu, pour que tes publications ressortent dans les recherches.</p>
             </div>
-            <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))]">
+            <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(280px,1fr))]">
               {pillars.map((p, i) => {
                 const col = pillarColor(i);
-                const text = c.hashtags[p.name] ?? "";
                 return (
-                  <div key={p.name} className="flex flex-col gap-2 rounded-[20px] bg-[var(--sable)] p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-full px-2.5 py-0.5 text-xs font-bold" style={{ background: col.bg, color: col.fg }}>{p.name}</span>
-                      <button type="button" disabled={!text} onClick={() => { navigator.clipboard?.writeText(text); setCopied(p.name); setTimeout(() => setCopied(null), 1500); }}
-                        className="min-h-9 rounded-full border border-[var(--mocha)]/40 px-3 text-xs text-[var(--cacao)] disabled:opacity-40">
-                        {copied === p.name ? "Copié" : "Copier"}
-                      </button>
-                    </div>
-                    <label htmlFor={`tags-${i}`} className="sr-only">Hashtags du pilier {p.name}</label>
-                    <textarea id={`tags-${i}`} rows={3} value={text} onChange={(e) => update({ hashtags: { ...c.hashtags, [p.name]: e.target.value } })}
-                      placeholder="#tonmetier #taville #tonsujet" className={`${textarea} resize-y bg-white text-[13px]`} />
+                  <div key={p.name} className={sand}>
+                    <span className="self-start rounded-full px-2.5 py-0.5 text-xs font-bold" style={{ background: col.bg, color: col.fg }}>{p.name}</span>
+                    <ChipList id={`kw-${i}`} items={c.hashtags[p.name] ?? []} onChange={(v) => update({ hashtags: { ...c.hashtags, [p.name]: v.map((x) => x.replace(/#/g, "").trim()).filter(Boolean) } })}
+                      addLabel={`Ajouter un mot-clé pour ${p.name}`} placeholder="Ex. : fleuriste Tours" />
                   </div>
                 );
               })}
