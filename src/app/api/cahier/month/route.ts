@@ -20,7 +20,7 @@ export async function PUT(req: Request) {
     .slice(0, 8);
   const supabase = createServerSupabaseClient();
   const { error } = await supabase.from("cahier_months").upsert(
-    { user_id: a.userId, month, objective, posts_per_week: ppw, temps_forts: tf, updated_at: new Date().toISOString() },
+    { user_id: a.userId, month, objective, posts_per_week: ppw, temps_forts: tf, ...(b.reset_ratios ? { pillar_ratios: null } : {}), updated_at: new Date().toISOString() },
     { onConflict: "user_id,month" },
   );
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });

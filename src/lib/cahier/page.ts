@@ -27,3 +27,12 @@ export async function monthPublications(userId: string, month: string) {
   const b = monthBounds(month);
   return listPublications(userId, b.from, b.to);
 }
+
+/** Les trois derniers mois (le plus récent d'abord), pour les statistiques et la revue. */
+export function recentMonths(now = new Date()) {
+  return [0, 1, 2].map((k) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - k, 1);
+    const value = currentMonth(d);
+    return { value, label: `${MONTH_NAMES[d.getMonth()].charAt(0).toUpperCase()}${MONTH_NAMES[d.getMonth()].slice(1)} ${d.getFullYear()}` };
+  });
+}

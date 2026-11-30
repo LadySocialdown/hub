@@ -13,8 +13,12 @@ export type CahierMonth = {
   posts_per_week: 3 | 5 | 7;
   temps_forts: TempsFort[];
   generated_at: string | null;
+  review?: MonthReview;
+  pillar_ratios?: Record<string, number> | null; // pilier → % (proposition de la revue appliquée)
   updated_at: string;
 };
+
+export type MonthReview = { best?: string; missed?: string; adjust?: string };
 
 export type Persona = {
   nom: string;

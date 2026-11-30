@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarRange, RefreshCw, Settings, Sparkles, Wand2 } from "lucide-react";
 import { card, muted } from "@/components/studio/ui";
-import { parcoursOf, pillarCounts, pillarRatios, planMonth } from "@/lib/cahier/plan";
+import { monthRatios, parcoursOf, pillarCounts, planMonth } from "@/lib/cahier/plan";
 import { balanceScore } from "@/lib/cahier/score";
 import { MONTH_NAMES } from "@/lib/studio/constants";
 import type { CahierIdea, CahierMonth, CahierStrategy, MonthObjective, TempsFort } from "@/types/cahier";
@@ -49,12 +49,12 @@ export function CahierDashboard({ month, today, nextMonth, settings, initialMont
   const [y, m] = month.split("-").map(Number);
   const monthName = MONTH_NAMES[m - 1];
   const planned = useMemo(
-    () => planMonth({ month, objective: mo.objective, postsPerWeek: mo.posts_per_week, pillars: settings.pillars, tempsForts: mo.temps_forts }).length,
-    [month, mo.objective, mo.posts_per_week, mo.temps_forts, settings.pillars],
+    () => planMonth({ month, objective: mo.objective, postsPerWeek: mo.posts_per_week, pillars: settings.pillars, tempsForts: mo.temps_forts, customRatios: mo.pillar_ratios }).length,
+    [month, mo.objective, mo.posts_per_week, mo.temps_forts, mo.pillar_ratios, settings.pillars],
   );
   const items = pubs.map((p) => ({ ...p, problem: p.problem ?? "", key_message: p.key_message ?? "" }));
-  const score = balanceScore({ items, pillars: settings.pillars, objective: mo.objective, postsPerWeek: mo.posts_per_week, persona: strategy?.persona, messages: strategy?.messages });
-  const targets = pillarRatios(mo.objective, settings.pillars.length);
+  const score = balanceScore({ items, pillars: settings.pillars, objective: mo.objective, postsPerWeek: mo.posts_per_week, persona: strategy?.persona, messages: strategy?.messages, customRatios: mo.pillar_ratios });
+  const targets = monthRatios(mo.objective, settings.pillars, mo.pillar_ratios).map(Math.round);
   const counts = pillarCounts(pubs, settings.pillars);
   const objectives: Record<string, number> = {};
   for (const p of pubs) objectives[p.objective] = (objectives[p.objective] ?? 0) + 1;
@@ -68,7 +68,7 @@ export function CahierDashboard({ month, today, nextMonth, settings, initialMont
   const updateMonth = (patch: { objective?: MonthObjective; posts_per_week?: 3 | 5 | 7; temps_forts?: TempsFort[] }) => {
     const next = { ...mo, ...patch };
     setMo(next);
-    save({ month, objective: next.objective, posts_per_week: next.posts_per_week, temps_forts: next.temps_forts });
+    save({ month, objective: next.objective, posts_per_week: next.posts_per_week, temps_forts: next.temps_forts, reset_ratios: !next.pillar_ratios });
   };
 
   async function generate(replace: boolean) {
@@ -220,6 +220,7 @@ export function CahierDashboard({ month, today, nextMonth, settings, initialMont
             Préparer {MONTH_NAMES[Number(nextMonth.slice(5)) - 1]}
           </Link>
         )}
+        <Link href="/dashboard/cahier/revue" className="min-h-10 rounded-full border border-[var(--mocha)]/40 px-4 py-2 text-[var(--cacao)]">Faire ma revue du mois</Link>
         <SaveBadge state={state} />
       </nav>
       {error && <p role="alert" className="m-0 rounded-xl bg-[#8E4E45] px-4 py-3 text-sm text-[var(--ivoire)]">{error}</p>}
@@ -240,6 +241,12 @@ export function CahierDashboard({ month, today, nextMonth, settings, initialMont
           pillars={settings.pillars.map((p, i) => ({ name: p.name, description: p.description, target: targets[i], count: counts[i].count, pct: counts[i].pct }))}
           objectives={objectives}
           total={pubs.length}
+          adjusted={!!mo.pillar_ratios}
+          onReset={() => {
+            const next = { ...mo, pillar_ratios: null };
+            setMo(next);
+            save({ month, objective: next.objective, posts_per_week: next.posts_per_week, temps_forts: next.temps_forts, reset_ratios: true });
+          }}
         />
       </div>
 

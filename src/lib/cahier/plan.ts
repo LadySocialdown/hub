@@ -35,6 +35,16 @@ export function pillarRatios(objective: MonthObjective, n: number): number[] {
   return pct;
 }
 
+/** Répartition visée : celle appliquée depuis la revue du mois si elle couvre tous les piliers, sinon celle de l'objectif. */
+export function monthRatios(objective: MonthObjective, pillars: StudioPillar[], custom?: Record<string, number> | null): number[] {
+  if (custom && pillars.every((p) => typeof custom[p.name] === "number")) {
+    const vals = pillars.map((p) => Math.max(0, custom[p.name]));
+    const sum = vals.reduce((a, b) => a + b, 0);
+    if (sum > 0) return vals.map((v) => (v / sum) * 100);
+  }
+  return pillarRatios(objective, pillars.length);
+}
+
 export const OBJECTIVES = [
   "Faire découvrir",
   "Apporter de la valeur",
@@ -98,11 +108,12 @@ export function planMonth(opts: {
   series?: CahierSeries[];
   campaigns?: { id?: string; offer: string; open_date: string; items: CampaignItem[] }[];
   preferredTime?: string;
+  customRatios?: Record<string, number> | null;
 }): PlanSlot[] {
   const { month, objective, postsPerWeek, pillars, tempsForts } = opts;
   const [y, m] = month.split("-").map(Number);
   const days = new Date(y, m, 0).getDate();
-  const ratios = pillarRatios(objective, pillars.length);
+  const ratios = monthRatios(objective, pillars, opts.customRatios);
   const n = pillars.length;
   const days7 = WEEK_PATTERN[postsPerWeek];
   const credit = new Array(n).fill(0);

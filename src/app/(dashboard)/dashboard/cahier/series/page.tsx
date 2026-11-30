@@ -15,7 +15,7 @@ export default async function SeriesRoute() {
   later.setDate(later.getDate() + 60);
   const [series, mo, upcoming] = await Promise.all([listSeries(userId), getMonth(userId, month), listPublications(userId, isoDate(now), isoDate(later))]);
   const m = mo ?? defaultMonth(userId, month, settings.posts_per_week);
-  const monthTotal = planMonth({ month, objective: m.objective, postsPerWeek: m.posts_per_week, pillars: settings.pillars, tempsForts: m.temps_forts }).length;
+  const monthTotal = planMonth({ month, objective: m.objective, postsPerWeek: m.posts_per_week, pillars: settings.pillars, tempsForts: m.temps_forts, customRatios: m.pillar_ratios }).length;
   const episodes = upcoming.filter((p) => p.series_id).map((p) => ({ series_id: p.series_id as string, date: p.scheduled_date, title: p.title }));
   return <SeriesPage initial={series} pillars={settings.pillars} month={month} monthTotal={monthTotal} episodes={episodes} />;
 }

@@ -1,5 +1,5 @@
 // Score d'équilibre et alertes de la ligne éditoriale. Pur et testable.
-import { pillarRatios } from "./plan";
+import { monthRatios } from "./plan";
 import type { MonthObjective, Persona } from "@/types/cahier";
 import type { StudioPillar } from "@/types/studio";
 
@@ -38,13 +38,14 @@ export function balanceScore(opts: {
   postsPerWeek: number;
   persona?: Persona | null;
   messages?: string[];
+  customRatios?: Record<string, number> | null;
 }): BalanceScore {
   const { items, pillars, objective, postsPerWeek } = opts;
   const n = items.length || 1;
   const alerts: Alert[] = [];
 
   // 1. Piliers : écart à la répartition visée.
-  const target = pillarRatios(objective, pillars.length);
+  const target = monthRatios(objective, pillars, opts.customRatios);
   const gap = pillars.reduce((acc, p, i) => {
     const real = (items.filter((x) => x.pillar === p.name).length / n) * 100;
     return acc + Math.abs(real - target[i]);

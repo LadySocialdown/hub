@@ -165,10 +165,12 @@ export function MonthSettingsCard({ objective, postsPerWeek, tempsForts, monthly
   );
 }
 
-export function DistributionCards({ pillars, objectives, total }: {
+export function DistributionCards({ pillars, objectives, total, adjusted, onReset }: {
   pillars: { name: string; description: string; target: number; count: number; pct: number }[];
   objectives: Record<string, number>;
   total: number;
+  adjusted?: boolean;
+  onReset?: () => void;
 }) {
   return (
     <div className="flex flex-col gap-5">
@@ -189,6 +191,12 @@ export function DistributionCards({ pillars, objectives, total }: {
             </div>
           );
         })}
+        {adjusted && (
+          <p className={`m-0 text-[13px] ${muted}`}>
+            Répartition ajustée par ta revue du mois.{" "}
+            <button type="button" onClick={onReset} className="min-h-8 text-[var(--cacao)] underline">Revenir à celle de ton objectif</button>
+          </p>
+        )}
       </section>
       <section aria-labelledby="t-objectifs" className={`${card} flex flex-col gap-2 p-6`}>
         <h2 id="t-objectifs" className={`${h2} text-[26px]`}>Tes objectifs de contenu</h2>
