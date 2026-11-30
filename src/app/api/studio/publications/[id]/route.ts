@@ -43,7 +43,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   if (typeof b.status === "string" && STATUSES.includes(b.status) && pub.status !== "a_creer") patch.status = b.status;
 
   // Story : chaque visuel ajouté après la création consomme 1 crédit, à la validation.
-  if (patch.status === "programme" && pub.format === "story") {
+  if (patch.status === "cree" && pub.format === "story") {
     const frames = (patch.content?.frames ?? pub.content.frames ?? []).length;
     const extra = frames - (await creditsUsedFor(userId, pub.id));
     if (extra > 0) {

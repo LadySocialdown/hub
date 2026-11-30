@@ -39,7 +39,6 @@ export function StoryEditor({ pub, settings, objectiveCounts, remainingPlanned, 
   const [adapting, setAdapting] = useState(false);
   const [adapted, setAdapted] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [images, setImages] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [creditsOpen, setCreditsOpen] = useState(false);
   const [mtab, setMtab] = useState(0);
@@ -60,7 +59,7 @@ export function StoryEditor({ pub, settings, objectiveCounts, remainingPlanned, 
   const n = frames.length;
   const i = Math.min(sel, Math.max(0, n - 1));
   const f = frames[i];
-  const programmed = status === "programme" || status === "publie";
+  const programmed = status === "cree" || status === "programme" || status === "publie";
 
   const upd = (patch: Partial<StoryFrame>) => setFrames((a) => a.map((x, k) => (k === i ? { ...x, ...patch } : x)));
   const setAll = (a: StoryFrame[], s: number) => { setFrames(a); setSel(s); setSelEl(null); };
@@ -116,7 +115,7 @@ export function StoryEditor({ pub, settings, objectiveCounts, remainingPlanned, 
   }
 
   async function validate() {
-    if (programmed || exporting) return;
+    if (exporting) return;
     setExporting(true);
     setError(null);
     try {
@@ -125,15 +124,15 @@ export function StoryEditor({ pub, settings, objectiveCounts, remainingPlanned, 
       const res = await fetch(`/api/studio/publications/${pub.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: { frames }, style, objective, export_urls: urls, status: "programme" }),
+        body: JSON.stringify({ content: { frames }, style, objective, export_urls: urls, status: "cree" }),
       });
       if (res.status === 402) {
         setCreditsOpen(true);
         return;
       }
       if (!res.ok) throw new Error((await res.json()).error);
-      setImages(dataUrls);
-      setStatus("programme");
+      downloadAll(dataUrls, slugify(pub.title));
+      setStatus("cree");
     } catch (e) {
       setError((e as Error).message || "L'export n'a pas abouti. Réessaie.");
     } finally {
@@ -320,22 +319,14 @@ export function StoryEditor({ pub, settings, objectiveCounts, remainingPlanned, 
     <div className="flex flex-col gap-2.5">
       {programmed && (
         <span role="status" className="rounded-[14px] bg-[var(--sable)] px-4 py-3 text-center text-sm font-bold">
-          Séquence validée, programmée {dayLabel(pub.scheduled_date).toLowerCase()} à {pub.scheduled_time}
+          Séquence validée : tes images sont téléchargées, prêtes à publier {dayLabel(pub.scheduled_date).toLowerCase()}
         </span>
       )}
       {error && <p role="alert" className="m-0 text-center text-sm text-[var(--cacao)]">{error}</p>}
-      <button type="button" onClick={validate} disabled={programmed || exporting}
-        className={programmed
-          ? "min-h-[52px] rounded-full border border-[var(--mocha)]/40 bg-[var(--sable)] text-[15px] font-bold text-[var(--mocha)]"
-          : "min-h-[52px] rounded-full border-none bg-[var(--cacao)] text-[15px] font-bold text-[var(--ivoire)] disabled:opacity-60"}>
-        {exporting ? "Export des images…" : `Valider et programmer (${n} crédit${n > 1 ? "s" : ""})`}
+      <button type="button" onClick={validate} disabled={exporting}
+        className="min-h-[52px] rounded-full border-none bg-[var(--cacao)] text-[15px] font-bold text-[var(--ivoire)] disabled:opacity-60">
+        {exporting ? "Export des images…" : programmed ? "Mettre à jour et télécharger" : `Valider et télécharger (${n} crédit${n > 1 ? "s" : ""})`}
       </button>
-      {programmed && (images.length > 0 || pub.export_urls.length > 0) && (
-        <button type="button" onClick={() => (images.length ? downloadAll(images, slugify(pub.title)) : pub.export_urls.forEach((u) => window.open(u, "_blank")))}
-          className="min-h-11 rounded-full border border-[var(--cacao)] bg-transparent text-sm text-[var(--cacao)]">
-          Télécharger mes images
-        </button>
-      )}
       {!isMobile && hints}
       <SaveState state={saveState} />
     </div>

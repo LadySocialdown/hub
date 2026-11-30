@@ -66,7 +66,6 @@ export function CarouselEditor({ pub, settings, objectiveCounts, remainingPlanne
   const [adapted, setAdapted] = useState(false);
   const [status, setStatus] = useState(pub.status);
   const [exporting, setExporting] = useState(false);
-  const [images, setImages] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [creditsOpen, setCreditsOpen] = useState(false);
   const [mtab, setMtab] = useState(0);
@@ -87,7 +86,7 @@ export function CarouselEditor({ pub, settings, objectiveCounts, remainingPlanne
   const cs = slides[i];
   const left = FREE_REWRITES - rewrites;
   const lay = cs?.layout;
-  const programmed = status === "programme" || status === "publie";
+  const programmed = status === "cree" || status === "programme" || status === "publie";
 
   const upd = (patch: Partial<Slide>) => setSlides((a) => a.map((x, k) => (k === i ? { ...x, ...patch } : x)));
   const setAll = (a: Slide[], s: number) => { setSlides(a); setSel(s); setSelEl(null); };
@@ -217,7 +216,7 @@ export function CarouselEditor({ pub, settings, objectiveCounts, remainingPlanne
   }
 
   async function validate() {
-    if (programmed || exporting) return;
+    if (exporting) return;
     setExporting(true);
     setError(null);
     try {
@@ -226,11 +225,11 @@ export function CarouselEditor({ pub, settings, objectiveCounts, remainingPlanne
       const res = await fetch(`/api/studio/publications/${pub.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: { slides }, caption, hashtags, alt_text: altText, style, objective, export_urls: urls, status: "programme" }),
+        body: JSON.stringify({ content: { slides }, caption, hashtags, alt_text: altText, style, objective, export_urls: urls, status: "cree" }),
       });
       if (!res.ok) throw new Error((await res.json()).error);
-      setImages(dataUrls);
-      setStatus("programme");
+      downloadAll(dataUrls, slugify(pub.title));
+      setStatus("cree");
     } catch (e) {
       setError((e as Error).message || "L'export n'a pas abouti. Réessaie.");
     } finally {
@@ -526,22 +525,14 @@ export function CarouselEditor({ pub, settings, objectiveCounts, remainingPlanne
     <div className="flex flex-col gap-2.5">
       {programmed && (
         <span role="status" className="rounded-[14px] bg-[var(--sable)] px-4 py-3 text-center text-sm font-bold">
-          Carrousel validé, programmé {dayLabel(pub.scheduled_date).toLowerCase()} à {pub.scheduled_time}
+          Carrousel validé : tes images sont téléchargées, prêtes à publier {dayLabel(pub.scheduled_date).toLowerCase()}
         </span>
       )}
       {error && <p role="alert" className="m-0 text-center text-sm text-[var(--cacao)]">{error}</p>}
-      <button type="button" onClick={validate} disabled={programmed || exporting}
-        className={programmed
-          ? "min-h-[52px] rounded-full border border-[var(--mocha)]/40 bg-[var(--sable)] text-[15px] font-bold text-[var(--mocha)]"
-          : "min-h-[52px] rounded-full border-none bg-[var(--cacao)] text-[15px] font-bold text-[var(--ivoire)] disabled:opacity-60"}>
-        {exporting ? "Export des images…" : "Valider et programmer"}
+      <button type="button" onClick={validate} disabled={exporting}
+        className="min-h-[52px] rounded-full border-none bg-[var(--cacao)] text-[15px] font-bold text-[var(--ivoire)] disabled:opacity-60">
+        {exporting ? "Export des images…" : programmed ? "Mettre à jour et télécharger" : "Valider et télécharger"}
       </button>
-      {programmed && (images.length > 0 || pub.export_urls.length > 0) && (
-        <button type="button" onClick={() => (images.length ? downloadAll(images, slugify(pub.title)) : pub.export_urls.forEach((u) => window.open(u, "_blank")))}
-          className="min-h-11 rounded-full border border-[var(--cacao)] bg-transparent text-sm text-[var(--cacao)]">
-          Télécharger mes images
-        </button>
-      )}
       {!isMobile && <span className={`text-center text-[13px] ${muted}`}>Ce carrousel utilise 1 crédit, quel que soit le nombre de slides.</span>}
       <SaveState state={saveState} />
     </div>

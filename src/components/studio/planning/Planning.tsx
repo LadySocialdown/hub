@@ -144,7 +144,7 @@ export function Planning({
     <>
       <h2 className="m-0 font-serif text-[32px] font-semibold text-[var(--cacao)]">Avant de lancer ta semaine</h2>
       {recapStats(big)}
-      <p className={`m-0 text-sm ${muted}`}>Chaque contenu passera en « À relire ». Rien n&apos;est validé ni programmé sans ton accord.</p>
+      <p className={`m-0 text-sm ${muted}`}>Chaque contenu passera en « À relire ». Rien n&apos;est validé sans ton accord.</p>
       <div className="flex flex-wrap justify-end gap-2.5">
         <button type="button" onClick={() => setRecap(false)} className="min-h-11 rounded-full border border-[var(--cacao)] bg-transparent px-[18px] text-sm text-[var(--cacao)]">Annuler</button>
         <button type="button" onClick={launch} className="min-h-11 rounded-full border-none bg-[var(--cacao)] px-[22px] text-sm font-bold text-[var(--ivoire)]">Lancer la création</button>

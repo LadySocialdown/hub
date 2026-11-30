@@ -36,8 +36,8 @@ export const INSTA = {
 export const STATUS_STYLE: Record<string, { label: string; fg: string; bg: string }> = {
   a_creer: { label: "À créer", fg: "#5A3E36", bg: "#FFFEF8" },
   a_relire: { label: "À relire", fg: "#FFFEF8", bg: "#8A604F" },
-  cree: { label: "Créé", fg: "#3E2A24", bg: "#F5F2ED" },
-  programme: { label: "Programmé", fg: "#FFFEF8", bg: "#8A604F" },
+  cree: { label: "Prêt à publier", fg: "#3E2A24", bg: "#F5F2ED" },
+  programme: { label: "Prêt à publier", fg: "#3E2A24", bg: "#F5F2ED" },
   publie: { label: "Publié", fg: "#3E2A24", bg: "#E3D3C8" },
 };
 
