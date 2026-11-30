@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarRange, RefreshCw, Settings, Sparkles, Wand2 } from "lucide-react";
+import { CalendarRange, FileDown, RefreshCw, Settings, Sparkles, Wand2 } from "lucide-react";
 import { card, muted } from "@/components/studio/ui";
 import { monthRatios, parcoursOf, pillarCounts, planMonth } from "@/lib/cahier/plan";
 import { balanceScore } from "@/lib/cahier/score";
@@ -14,7 +14,9 @@ import { PageIntro, SaveBadge, h2, useDebouncedSave } from "../ui";
 import { DetailSheet } from "./DetailSheet";
 import { IdeaReserve } from "./IdeaReserve";
 import { MonthCalendar, type Placing } from "./MonthCalendar";
-import { DistributionCards, MonthSettingsCard, ScoreCards } from "./MonthPanels";
+import { DistributionCards, MonthSettingsCard, ScoreCards, SetupSteps } from "./MonthPanels";
+
+const stateTouched = (s: string) => s === "saved" || s === "saving";
 
 async function api<T>(url: string, method: string, body?: unknown): Promise<T> {
   const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
@@ -23,7 +25,7 @@ async function api<T>(url: string, method: string, body?: unknown): Promise<T> {
   return json as T;
 }
 
-export function CahierDashboard({ month, today, nextMonth, settings, initialMonth, initialPubs, initialIdeas, strategy, balance }: {
+export function CahierDashboard({ month, today, nextMonth, settings, initialMonth, initialPubs, initialIdeas, strategy, balance, setup }: {
   month: string;
   today: string;
   nextMonth: string | null;
@@ -33,6 +35,7 @@ export function CahierDashboard({ month, today, nextMonth, settings, initialMont
   initialIdeas: CahierIdea[];
   strategy: CahierStrategy | null;
   balance: CreditBalance;
+  setup: { strategy: boolean; charte: boolean; month: boolean };
 }) {
   const router = useRouter();
   const [mo, setMo] = useState(initialMonth);
@@ -200,6 +203,10 @@ export function CahierDashboard({ month, today, nextMonth, settings, initialMont
         <PageIntro kicker={`${monthName} ${y}`} title="Ton cahier" italic="de bord"
           text="Choisis ton objectif du mois et ton rythme réel. Ta répartition de piliers, tes objectifs de contenu et ton calendrier de publications s'ajustent automatiquement." />
         <div className="flex flex-wrap gap-2">
+          <a href={`/dashboard/cahier/imprimer?mois=${month}&auto=1`} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--mocha)]/40 px-4 text-sm text-[var(--cacao)]">
+            <FileDown size={16} aria-hidden="true" />
+            Exporter en PDF
+          </a>
           <Link href="/dashboard/studio/reglages" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--mocha)]/40 px-4 text-sm text-[var(--cacao)]">
             <Settings size={16} aria-hidden="true" />
             Modifier mes réglages
@@ -225,6 +232,15 @@ export function CahierDashboard({ month, today, nextMonth, settings, initialMont
       </nav>
       {error && <p role="alert" className="m-0 rounded-xl bg-[#8E4E45] px-4 py-3 text-sm text-[var(--ivoire)]">{error}</p>}
       {notice && <p role="status" className="m-0 rounded-xl bg-[var(--sable)] px-4 py-3 text-sm text-[var(--cacao)]">{notice}</p>}
+
+      {!(setup.strategy && setup.charte && cahierCount > 0) && (
+        <SetupSteps steps={[
+          { done: setup.strategy, title: "Décris ta cliente idéale et tes messages clés", text: "Ses problèmes, ses objections, ses mots : chaque idée du calendrier répondra à l'un d'eux.", href: "/dashboard/cahier/strategie", cta: "Remplir ma stratégie" },
+          { done: setup.charte, title: "Pose ta charte éditoriale", text: "Ton ton, tes mots, tes appels à l'action et tes mots-clés : le studio écrira comme toi.", href: "/dashboard/cahier/charte", cta: "Remplir ma charte" },
+          { done: setup.month || stateTouched(state), title: `Choisis ton objectif et ton rythme de ${monthName}`, text: "Juste en dessous : objectif du mois, nombre de publications par semaine, temps forts.", href: "#t-reglages", cta: "Voir mes réglages" },
+          { done: cahierCount > 0, title: `Génère tes idées de ${monthName}`, text: "Une idée par jour de publication, que tu modifies comme tu veux.", href: "#t-gen", cta: "Générer mes idées" },
+        ]} />
+      )}
 
       <ScoreCards score={score} hasContent={pubs.length > 0} alertAction={alertAction} />
 

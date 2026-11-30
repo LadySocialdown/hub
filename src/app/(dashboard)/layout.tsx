@@ -7,8 +7,10 @@ export default function DashboardLayout({
 }) {
   return (
     <>
-      <Header />
-      <main className="flex-1 bg-[var(--sable)]">{children}</main>
+      <div className="print:hidden">
+        <Header />
+      </div>
+      <main className="flex-1 bg-[var(--sable)] print:bg-white">{children}</main>
     </>
   );
 }

@@ -16,7 +16,7 @@ const TABS = [
 export function CahierNav() {
   const path = usePathname();
   return (
-    <nav aria-label="Sections du cahier de bord" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+    <nav aria-label="Sections du cahier de bord" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0 print:hidden">
       <div className="flex w-max gap-1.5 rounded-full bg-[var(--mocha-light)]/60 p-1.5">
         {TABS.map((t) => {
           const on = t.href === "/dashboard/cahier" ? path === t.href : path.startsWith(t.href);

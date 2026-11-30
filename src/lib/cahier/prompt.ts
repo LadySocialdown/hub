@@ -1,4 +1,5 @@
 import "server-only";
+import { getCharte, getStrategy } from "./data";
 import type { CahierCharte, CahierStrategy } from "@/types/cahier";
 import type { StudioSettings } from "@/types/studio";
 
@@ -23,4 +24,23 @@ export function brandContext(settings: StudioSettings, strategy: CahierStrategy 
     lines.push(`TON : ${settings.tone}`);
   }
   return lines.join("\n");
+}
+
+/**
+ * Réglages du studio enrichis de la stratégie et de la charte : le studio écrit
+ * alors avec les mots de la cliente, les appels à l'action et les mots-clés de l'élève.
+ */
+export async function withBrand(settings: StudioSettings, userId: string): Promise<StudioSettings> {
+  const [strategy, charte] = await Promise.all([getStrategy(userId).catch(() => null), getCharte(userId).catch(() => null)]);
+  if (!strategy && !charte) return settings;
+  const lines = [brandContext(settings, strategy, charte)];
+  if (charte) {
+    lines.push(`EMOJIS : ${["aucun", "quelques-uns", "assez nombreux"][charte.emojis]}${charte.emojis_maison.length ? `, de préférence ${charte.emojis_maison.join(" ")}` : ""}`);
+    const ctas = Object.entries(charte.ctas).filter(([, v]) => v.length);
+    if (ctas.length) lines.push(`SES APPELS À L'ACTION (à reprendre ou adapter selon l'objectif) : ${ctas.map(([k, v]) => `${k} → ${v.join(" / ")}`).join(" ; ")}`);
+    const kw = Object.entries(charte.hashtags).filter(([, v]) => v.length);
+    if (kw.length) lines.push(`SES MOTS-CLÉS DE RECHERCHE PAR PILIER (à glisser naturellement dans la légende et une slide) : ${kw.map(([k, v]) => `${k} → ${v.join(", ")}`).join(" ; ")}`);
+    if (charte.signature) lines.push(`SIGNATURE À AJOUTER À LA FIN DE LA LÉGENDE : ${charte.signature}`);
+  }
+  return { ...settings, brand_context: lines.join("\n"), tutoiement: charte?.tutoiement ?? true };
 }

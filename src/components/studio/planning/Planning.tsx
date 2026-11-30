@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, Settings } from "lucide-react";
+import { ChevronLeft, ChevronRight, NotebookPen, Settings } from "lucide-react";
 import { DAY_SHORT, DAY_NAMES, FORMAT_LABEL, MONTH_NAMES, OBJECTIVES, PLANNING_LANES, parseDate } from "@/lib/studio/constants";
 import { pillarColor, STATUS_STYLE } from "@/lib/studio/theme";
 import type { CreditBalance, StudioFormat, StudioPublication, StudioSettings } from "@/types/studio";
@@ -115,6 +115,9 @@ export function Planning({
       </Link>
       <Link href={`/dashboard/studio?semaine=${addDays(weekStart, 7)}`} aria-label="Semaine suivante" className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--mocha)]/40 bg-[var(--ivoire)] text-[var(--cacao)]">
         <ChevronRight size={18} aria-hidden="true" />
+      </Link>
+      <Link href="/dashboard/cahier" aria-label="Mon cahier de bord" title="Mon cahier de bord" className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--mocha)]/40 bg-[var(--ivoire)] text-[var(--cacao)]">
+        <NotebookPen size={18} aria-hidden="true" />
       </Link>
       <Link href="/dashboard/studio/reglages" aria-label="Mes réglages" className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--mocha)]/40 bg-[var(--ivoire)] text-[var(--cacao)]">
         <Settings size={18} aria-hidden="true" />

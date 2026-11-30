@@ -1,5 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
+import { withBrand } from "@/lib/cahier/prompt";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { InsufficientCreditsError, consumeCredits, getBalance } from "@/lib/studio/credits";
 import { GenerationError, generateCarousel, generateStory } from "@/lib/studio/generate";
@@ -35,7 +36,7 @@ export async function POST(req: Request) {
   try {
     const supabase = createServerSupabaseClient();
     if (pub.format === "carrousel") {
-      const out = await generateCarousel(pub, settings);
+      const out = await generateCarousel(pub, await withBrand(settings, userId));
       await consumeCredits(userId, 1, pub.id, "Carrousel");
       const { error } = await supabase
         .from("studio_publications")
@@ -52,7 +53,7 @@ export async function POST(req: Request) {
         .eq("id", pub.id);
       if (error) throw new Error(error.message);
     } else {
-      const out = await generateStory(pub, settings, frameCount);
+      const out = await generateStory(pub, await withBrand(settings, userId), frameCount);
       await consumeCredits(userId, out.frames.length, pub.id, `Story (${out.frames.length} visuels)`);
       const { error } = await supabase
         .from("studio_publications")

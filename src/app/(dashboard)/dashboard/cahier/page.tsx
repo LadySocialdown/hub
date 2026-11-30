@@ -1,5 +1,5 @@
 import { CahierDashboard } from "@/components/cahier/dashboard/CahierDashboard";
-import { defaultMonth, getMonth, getStrategy, listIdeas } from "@/lib/cahier/data";
+import { defaultMonth, getCharte, getMonth, getStrategy, listIdeas } from "@/lib/cahier/data";
 import { currentMonth, monthPublications, requireCahierUser } from "@/lib/cahier/page";
 import { isoDate } from "@/lib/cahier/plan";
 import { getBalance } from "@/lib/studio/credits";
@@ -16,8 +16,8 @@ export default async function CahierPage({ searchParams }: { searchParams: Promi
   // Mois en cours et mois suivant uniquement (on prépare, on ne remonte pas le temps ici).
   const month = sp.mois === next ? next : cur;
 
-  const [mo, pubs, ideas, strategy, balance] = await Promise.all([
-    getMonth(userId, month), monthPublications(userId, month), listIdeas(userId), getStrategy(userId), getBalance(userId),
+  const [mo, pubs, ideas, strategy, charte, balance] = await Promise.all([
+    getMonth(userId, month), monthPublications(userId, month), listIdeas(userId), getStrategy(userId), getCharte(userId), getBalance(userId),
   ]);
   return (
     <CahierDashboard
@@ -31,6 +31,7 @@ export default async function CahierPage({ searchParams }: { searchParams: Promi
       initialIdeas={ideas}
       strategy={strategy}
       balance={balance}
+      setup={{ strategy: !!strategy && strategy.persona.problemes.length > 0 && strategy.messages.length > 0, charte: !!charte, month: !!mo }}
     />
   );
 }

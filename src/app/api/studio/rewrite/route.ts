@@ -1,5 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
+import { withBrand } from "@/lib/cahier/prompt";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { FREE_REWRITES } from "@/lib/studio/constants";
 import { GenerationError, rewriteFrame, rewriteSlide } from "@/lib/studio/generate";
@@ -24,8 +25,8 @@ export async function POST(req: Request) {
   try {
     const item =
       pub.format === "story"
-        ? await rewriteFrame(pub, settings, items as StoryFrame[], index)
-        : await rewriteSlide(pub, settings, items as Slide[], index);
+        ? await rewriteFrame(pub, await withBrand(settings, userId), items as StoryFrame[], index)
+        : await rewriteSlide(pub, await withBrand(settings, userId), items as Slide[], index);
     const supabase = createServerSupabaseClient();
     await supabase.from("studio_publications").update({ rewrites_used: pub.rewrites_used + 1 }).eq("id", pub.id);
     return NextResponse.json({ item, rewrites_used: pub.rewrites_used + 1 });

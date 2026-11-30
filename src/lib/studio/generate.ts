@@ -29,15 +29,17 @@ function client() {
 }
 
 function system(settings: StudioSettings) {
-  return `Tu écris les contenus Instagram d'une entrepreneure, à sa place, pour son audience.
-
-SON ACTIVITÉ : ${settings.activity || "non précisée"}
+  const context = settings.brand_context ?? `SON ACTIVITÉ : ${settings.activity || "non précisée"}
 SA CIBLE : ${settings.audience || "non précisée"}
 SON TON : ${settings.tone || "chaleureux et direct"}
-SES PILIERS : ${settings.pillars.map((p) => `${p.name} (${p.description})`).join(" ; ")}
+SES PILIERS : ${settings.pillars.map((p) => `${p.name} (${p.description})`).join(" ; ")}`;
+  return `Tu écris les contenus Instagram d'une entrepreneure, à sa place, pour son audience.
+
+${context}
 
 RÈGLES :
-- Toujours en français, en tutoyant son audience, dans son ton.
+- Toujours en français, en ${settings.tutoiement === false ? "vouvoyant" : "tutoyant"} son audience, dans son ton.
+- N'emploie jamais ses mots interdits.
 - Phrases courtes, concrètes, sans jargon marketing ni promesses exagérées.
 - Pas de tirets pour faire des listes dans la légende : de la prose fluide, quelques emojis au plus.
 - L'accroche et l'appel à l'action servent l'objectif du contenu.
@@ -51,7 +53,7 @@ Pilier : ${pub.pillar}
 Objectif : ${pub.objective} (indicateur à suivre : ${KPIS[pub.objective] ?? ""})
 Accroche souhaitée : ${pub.hook || "à proposer"}
 Appel à l'action : ${pub.cta || "à proposer, adapté à l'objectif"}
-Idée de visuel : ${pub.visual_idea || "libre"}`;
+Idée de visuel : ${pub.visual_idea || "libre"}${pub.problem ? `\nProblème de sa cliente traité : ${pub.problem}` : ""}${pub.key_message ? `\nMessage clé à faire passer : ${pub.key_message}` : ""}`;
 }
 
 export async function askJson<T>(sys: string, content: Anthropic.MessageParam["content"], maxTokens = 2500): Promise<T> {

@@ -45,6 +45,9 @@ export type ReferenceStyle = {
 
 export type StudioSettings = {
   user_id: string;
+  /** Ajoutés en mémoire par withBrand (pas des colonnes). */
+  brand_context?: string;
+  tutoiement?: boolean;
   activity: string;
   audience: string;
   handle: string;

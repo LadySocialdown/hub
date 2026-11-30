@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, X } from "lucide-react";
+import Link from "next/link";
+import { Check, Plus, X } from "lucide-react";
 import { card, field, muted } from "@/components/studio/ui";
 import { OBJECTIVE_PRESETS } from "@/lib/cahier/plan";
 import type { BalanceScore } from "@/lib/cahier/score";
@@ -214,5 +215,38 @@ export function DistributionCards({ pillars, objectives, total, adjusted, onRese
         </ul>
       </section>
     </div>
+  );
+}
+
+/** Accompagnement du premier mois : les quatre étapes à faire une fois. */
+export function SetupSteps({ steps }: { steps: { done: boolean; title: string; text: string; href: string; cta: string }[] }) {
+  const next = steps.findIndex((s) => !s.done);
+  const done = steps.filter((s) => s.done).length;
+  return (
+    <section aria-labelledby="t-setup" className={`${card} flex flex-col gap-4 p-6`}>
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div className="flex flex-col gap-1">
+          <h2 id="t-setup" className={`${h2} text-[26px]`}>Prépare ton cahier de bord</h2>
+          <p className={`m-0 text-sm ${muted}`}>Les deux premières étapes se font une seule fois : ensuite, chaque mois se prépare en quelques minutes.</p>
+        </div>
+        <span className="rounded-full bg-[var(--sable)] px-3 py-1 text-sm font-bold text-[var(--cacao)]">{done} sur {steps.length}</span>
+      </div>
+      <ol className="m-0 grid list-none gap-3 p-0 [grid-template-columns:repeat(auto-fit,minmax(230px,1fr))]">
+        {steps.map((s, i) => (
+          <li key={s.title} className={`flex flex-col gap-2 rounded-[16px] p-4 ${i === next ? "bg-[var(--cacao)] text-[var(--ivoire)]" : "bg-[var(--sable)]"}`}>
+            <span className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold ${s.done ? "bg-[var(--cacao)] text-[var(--ivoire)]" : i === next ? "bg-[var(--ivoire)] text-[var(--cacao)]" : "border border-[var(--mocha)] text-[var(--cacao)]"}`}>
+              {s.done ? <Check size={16} aria-label="Fait" /> : i + 1}
+            </span>
+            <span className="text-[15px] font-bold">{s.title}</span>
+            <span className={`text-[13px] ${i === next ? "" : muted}`}>{s.text}</span>
+            {!s.done && (
+              <Link href={s.href} className={`mt-auto inline-flex min-h-10 items-center self-start rounded-full px-4 text-[13px] font-bold ${i === next ? "bg-[var(--ivoire)] text-[var(--cacao)]" : "border border-[var(--cacao)] text-[var(--cacao)]"}`}>
+                {s.cta}
+              </Link>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
