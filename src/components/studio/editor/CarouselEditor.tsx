@@ -315,10 +315,13 @@ export function CarouselEditor({ pub, settings, objectiveCounts, remainingPlanne
         <h2 className={h2}>Textes de la slide {i + 1}</h2>
         <span className={`text-xs ${muted}`}>{LAYOUT_NAME[lay]}</span>
       </div>
-      <RichField id="kicker" label="Surtitre" value={cs.kicker} onChange={(v) => upd({ kicker: v })} className={`${field} text-sm`} />
-      <RichField id="titre" label="Titre" rows={2} value={cs.title} onChange={(v) => upd({ title: v })} className={`${textarea} resize-y text-sm`} />
+      <RichField id="kicker" label="Surtitre" value={cs.kicker} onChange={(v) => upd({ kicker: v })} className={`${field} text-sm`}
+        align={cs.elements?.kicker?.align ?? "left"} onAlign={(a) => updEl("kicker", { align: a })} />
+      <RichField id="titre" label="Titre" rows={2} value={cs.title} onChange={(v) => upd({ title: v })} className={`${textarea} resize-y text-sm`}
+        align={cs.elements?.title?.align ?? "left"} onAlign={(a) => updEl("title", { align: a })} />
       <RichField id="texte" label={lay === "list" ? "Éléments de la liste (un par ligne)" : lay === "quote" ? "Nom de la cliente ou précision" : "Texte"} rows={4}
-        value={cs.body} onChange={(v) => upd({ body: v })} className={`${textarea} resize-y text-sm`} />
+        value={cs.body} onChange={(v) => upd({ body: v })} className={`${textarea} resize-y text-sm`}
+        align={cs.elements?.body?.align ?? "left"} onAlign={(a) => updEl("body", { align: a })} />
       <p className={`m-0 text-xs ${muted}`}>Sélectionne des mots puis clique sur <b>G</b> (gras) ou <i>I</i> (italique).</p>
       <div className="mt-auto flex flex-wrap items-center gap-2.5">
         <button

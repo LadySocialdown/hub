@@ -227,8 +227,10 @@ export function StoryEditor({ pub, settings, objectiveCounts, remainingPlanned, 
   const texts = (
     <div className={`${card} flex min-w-0 flex-[1_1_280px] flex-col gap-3 px-5 py-[18px]`}>
       <h2 className={h2}>Textes du visuel {i + 1}</h2>
-      <RichField id="st-title" label="Texte principal" rows={2} value={f.title} onChange={(v) => upd({ title: v })} className={`${textarea} resize-y text-sm`} />
-      <RichField id="st-sub" label="Petit texte" value={f.sub} onChange={(v) => upd({ sub: v })} className={`${field} text-sm`} />
+      <RichField id="st-title" label="Texte principal" rows={2} value={f.title} onChange={(v) => upd({ title: v })} className={`${textarea} resize-y text-sm`}
+        align={f.elements?.title?.align ?? "center"} onAlign={(a) => updEl("title", { align: a })} />
+      <RichField id="st-sub" label="Petit texte" value={f.sub} onChange={(v) => upd({ sub: v })} className={`${field} text-sm`}
+        align={f.elements?.sub?.align ?? "center"} onAlign={(a) => updEl("sub", { align: a })} />
       <p className={`m-0 text-xs ${muted}`}>Sélectionne des mots puis clique sur <b>G</b> (gras) ou <i>I</i> (italique).</p>
       <p className={`m-0 mt-auto text-xs ${muted}`}>Garde un texte court : une story se lit en 5 secondes.</p>
     </div>
