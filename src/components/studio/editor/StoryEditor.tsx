@@ -19,6 +19,7 @@ import {
 } from "./common";
 import { ColorRow } from "./ColorRow";
 import { ElementToolbar } from "./ElementToolbar";
+import { RichField } from "./RichField";
 import { downloadAll, exportNodes, slugify } from "./exportImages";
 
 const panel = `${card} flex flex-col p-5`;
@@ -193,7 +194,7 @@ export function StoryEditor({ pub, settings, objectiveCounts, remainingPlanned, 
   }
 
   const toolbar = (
-    <ElementToolbar selected={selEl} el={selEl ? f.elements?.[selEl] : undefined} look={look} mainTitle="Texte principal"
+    <ElementToolbar selected={selEl} el={selEl ? f.elements?.[selEl] : undefined} look={look} mainTitle="Texte principal" defaultAlign="center"
       onChange={(patch) => selEl && updEl(selEl, patch)} onClose={() => setSelEl(null)} />
   );
 
@@ -226,14 +227,9 @@ export function StoryEditor({ pub, settings, objectiveCounts, remainingPlanned, 
   const texts = (
     <div className={`${card} flex min-w-0 flex-[1_1_280px] flex-col gap-3 px-5 py-[18px]`}>
       <h2 className={h2}>Textes du visuel {i + 1}</h2>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="st-title" className={lbl}>Texte principal</label>
-        <textarea id="st-title" rows={2} className={`${textarea} resize-y text-sm`} value={f.title} onChange={(e) => upd({ title: e.target.value })} />
-      </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="st-sub" className={lbl}>Petit texte</label>
-        <input id="st-sub" type="text" className={`${field} text-sm`} value={f.sub} onChange={(e) => upd({ sub: e.target.value })} />
-      </div>
+      <RichField id="st-title" label="Texte principal" rows={2} value={f.title} onChange={(v) => upd({ title: v })} className={`${textarea} resize-y text-sm`} />
+      <RichField id="st-sub" label="Petit texte" value={f.sub} onChange={(v) => upd({ sub: v })} className={`${field} text-sm`} />
+      <p className={`m-0 text-xs ${muted}`}>Sélectionne des mots puis clique sur <b>G</b> (gras) ou <i>I</i> (italique).</p>
       <p className={`m-0 mt-auto text-xs ${muted}`}>Garde un texte court : une story se lit en 5 secondes.</p>
     </div>
   );

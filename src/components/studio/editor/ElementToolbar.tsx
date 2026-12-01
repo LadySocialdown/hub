@@ -1,8 +1,8 @@
 "use client";
 
-import { Minus, Plus, RotateCcw, X } from "lucide-react";
+import { AlignCenter, AlignLeft, AlignRight, Minus, Plus, RotateCcw, X } from "lucide-react";
 import type { Look } from "@/lib/studio/look";
-import type { ElementKey, ElementStyle } from "@/types/studio";
+import type { ElementKey, ElementStyle, TextAlign } from "@/types/studio";
 
 const NAMES: Record<ElementKey, string> = {
   kicker: "Surtitre",
@@ -15,7 +15,7 @@ const NAMES: Record<ElementKey, string> = {
 
 /** Barre d'outils de l'élément sélectionné sur le visuel : couleur, taille, position. */
 export function ElementToolbar({
-  selected, el, look, onChange, onClose, mainTitle = "Titre",
+  selected, el, look, onChange, onClose, mainTitle = "Titre", defaultAlign = "left",
 }: {
   selected: ElementKey | null;
   el: ElementStyle | undefined;
@@ -23,6 +23,8 @@ export function ElementToolbar({
   onChange: (patch: Partial<ElementStyle>) => void;
   onClose: () => void;
   mainTitle?: string;
+  /** Alignement par défaut de la mise en page (gauche pour un carrousel, centré pour une story). */
+  defaultAlign?: TextAlign;
 }) {
   if (!selected) {
     return (
@@ -60,6 +62,20 @@ export function ElementToolbar({
             <span className="sr-only">Autre couleur</span>
             <input type="color" value={cur ?? "#000000"} onChange={(e) => onChange({ color: e.target.value.toUpperCase() })} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
           </label>
+        </div>
+      )}
+      {selected !== "sticker" && (
+        <div role="group" aria-label="Alignement du texte" className="flex items-center gap-1.5">
+          <span className="text-xs font-bold">Alignement</span>
+          {([["left", "À gauche", AlignLeft], ["center", "Centré", AlignCenter], ["right", "À droite", AlignRight]] as const).map(([v, label, Icon]) => {
+            const on = (el?.align ?? defaultAlign) === v;
+            return (
+              <button key={v} type="button" aria-pressed={on} aria-label={label} title={label} onClick={() => onChange({ align: v })}
+                className={`inline-flex h-9 w-9 flex-none items-center justify-center rounded-full ${on ? "bg-[var(--cacao)] text-[var(--ivoire)]" : "border border-[var(--mocha)]/40 bg-[var(--ivoire)] text-[var(--cacao)]"}`}>
+                <Icon size={15} aria-hidden="true" />
+              </button>
+            );
+          })}
         </div>
       )}
       <div className="flex flex-wrap items-center gap-1.5">

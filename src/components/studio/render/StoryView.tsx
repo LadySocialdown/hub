@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element */
 import { useRef, type CSSProperties } from "react";
+import { hasBold, plain, rich } from "./RichText";
 import { Movable, elScale, type EditHandlers } from "./Movable";
 import { bodyFont, darkest, photoGradient, readable, storyTones, titleCss, type Look } from "@/lib/studio/look";
 import type { StoryFrame, StudioStyleId } from "@/types/studio";
@@ -74,12 +75,12 @@ export function StoryView({
       <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: "auto", marginBottom: "auto", padding: "0 18px" }}>
         {!!frame.title && (
           <Movable k="title" el={els?.title} edit={edit} box={boxRef}>
-            <span style={{ ...titleCss(style, look, (style === "magazine" ? 24 : 30) * elScale(els, "title")), display: "block", textAlign: "center", textShadow: shadow, whiteSpace: "pre-line" }}>{frame.title}</span>
+            <span style={{ ...titleCss(style, look, (style === "magazine" ? 24 : 30) * elScale(els, "title")), ...(hasBold(frame.title) ? { fontWeight: 400 } : {}), display: "block", textAlign: els?.title?.align ?? "center", textShadow: shadow, whiteSpace: "pre-line" }}>{rich(frame.title, titleCss(style, look, 10).fontStyle === "italic")}</span>
           </Movable>
         )}
         {!!frame.sub && (
           <Movable k="sub" el={els?.sub} edit={edit} box={boxRef}>
-            <span style={{ display: "block", fontSize: 14 * elScale(els, "sub"), textAlign: "center", opacity: 0.9, textShadow: isPhotoBg ? "0 1px 6px rgba(0,0,0,0.35)" : undefined }}>{frame.sub}</span>
+            <span style={{ display: "block", fontSize: 14 * elScale(els, "sub"), textAlign: els?.sub?.align ?? "center", opacity: 0.9, textShadow: isPhotoBg ? "0 1px 6px rgba(0,0,0,0.35)" : undefined }}>{rich(frame.sub)}</span>
           </Movable>
         )}
       </div>
@@ -108,7 +109,7 @@ export function StoryThumb({ frame, n, style, look, on, onClick, stickerName }: 
         border: on ? `3px solid ${look.colors.fond}` : "3px solid transparent", boxShadow: on ? "0 0 0 2px var(--mocha)" : undefined,
       }}
     >
-      <span style={titleCss(style, look, 9)}>{frame.title}</span>
+      <span style={titleCss(style, look, 9)}>{plain(frame.title)}</span>
       {!!stickerName && <span style={{ fontSize: 9, fontWeight: 700, opacity: 0.85 }}>{stickerName}</span>}
       <span style={{ marginTop: "auto", alignSelf: "flex-end", fontSize: 9, fontWeight: 700, opacity: 0.75 }}>{n}</span>
     </button>

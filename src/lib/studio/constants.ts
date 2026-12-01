@@ -143,7 +143,7 @@ export const DEFAULT_PILLARS = [
 export function googleFontsHref(families: string[]): string {
   const uniq = Array.from(new Set(families.filter(Boolean)));
   const q = uniq
-    .map((f) => "family=" + f.replace(/ /g, "+") + ":ital,wght@0,400;0,500;0,600;0,700;1,500;1,600")
+    .map((f) => "family=" + f.replace(/ /g, "+") + ":ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700")
     .join("&");
   return `https://fonts.googleapis.com/css2?${q}&display=swap`;
 }

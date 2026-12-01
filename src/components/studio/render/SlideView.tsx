@@ -2,11 +2,13 @@
 
 /* eslint-disable @next/next/no-img-element */
 import { useRef, type CSSProperties } from "react";
+import { ArrowRight } from "lucide-react";
 import { Movable, elScale, type EditHandlers } from "./Movable";
+import { hasBold, plain, rich } from "./RichText";
 import { LAYOUTS } from "@/lib/studio/constants";
 import { INSTA } from "@/lib/studio/theme";
 import { bodyFont, slideTones, styleRule, titleCss, type Look } from "@/lib/studio/look";
-import type { Slide, StudioStyleId } from "@/types/studio";
+import { DEFAULT_FOOTER, type Slide, type SlideFooter, type StudioStyleId } from "@/types/studio";
 
 export type SlideVariant = "editor" | "insta" | "export";
 
@@ -23,6 +25,7 @@ export function SlideView({
   variant = "editor",
   ctaLabel = "Enregistre ce post",
   edit,
+  footer = DEFAULT_FOOTER,
 }: {
   slide: Slide;
   index: number;
@@ -32,6 +35,7 @@ export function SlideView({
   variant?: SlideVariant;
   ctaLabel?: string;
   edit?: EditHandlers;
+  footer?: SlideFooter;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const els = slide.elements;
@@ -72,14 +76,14 @@ export function SlideView({
       )}
       {!!slide.kicker && (
         <Movable k="kicker" el={els?.kicker} edit={edit} box={boxRef} flowStyle={{ color: t[2] }}>
-          <span style={{ display: "block", fontSize: 11 * elScale(els, "kicker"), fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase" }}>{slide.kicker}</span>
+          <span style={{ display: "block", fontSize: 11 * elScale(els, "kicker"), fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase" }}>{rich(slide.kicker)}</span>
         </Movable>
       )}
       {lay === "quote" && (
         <span aria-hidden="true" style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 72, lineHeight: 0.6, color: t[2] }}>“</span>
       )}
       <Movable k="title" el={els?.title} edit={edit} box={boxRef}>
-        <span style={{ ...titleCss(style, look, titleSize * elScale(els, "title")), display: "block", whiteSpace: "pre-line" }}>{slide.title}</span>
+        <span style={{ ...titleCss(style, look, titleSize * elScale(els, "title")), ...(hasBold(slide.title) ? { fontWeight: 400 } : {}), display: "block", whiteSpace: "pre-line" }}>{rich(slide.title, titleCss(style, look, 10).fontStyle === "italic")}</span>
       </Movable>
       {showPhoto && (
         <div
@@ -110,27 +114,42 @@ export function SlideView({
       {lay === "list" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {items.map((text, k) => (
-            <span key={k} style={{ display: "flex", gap: 10, alignItems: "center", fontSize: 16 * elScale(els, "body"), fontWeight: 500 }}>
+            <span key={k} style={{ display: "flex", gap: 10, alignItems: "center", justifyContent: els?.body?.align === "center" ? "center" : els?.body?.align === "right" ? "flex-end" : undefined, fontSize: 16 * elScale(els, "body"), fontWeight: 500 }}>
               <span style={{ flex: "none", width: 26, height: 26, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, background: t[1], color: t[0] }}>{k + 1}</span>
-              {text}
+              <span>{rich(text)}</span>
             </span>
           ))}
         </div>
       )}
       {lay !== "list" && !!slide.body && (
-        <span style={{ display: "block", fontSize: 15 * elScale(els, "body"), lineHeight: 1.45, opacity: 0.92, whiteSpace: "pre-line" }}>{slide.body}</span>
+        <span style={{ display: "block", fontSize: 15 * elScale(els, "body"), lineHeight: 1.45, opacity: 0.92, whiteSpace: "pre-line" }}>{rich(slide.body)}</span>
       )}
         </Movable>
       )}
       {lay === "cta" && (
         <Movable k="cta" el={els?.cta} edit={edit} box={boxRef} flowStyle={{ alignSelf: "flex-start" }}>
-          <span style={{ display: "inline-block", padding: "10px 18px", borderRadius: 999, fontSize: 14 * elScale(els, "cta"), fontWeight: 700, background: els?.cta?.color ?? t[1], color: t[0] }}>{ctaLabel}</span>
+          <span style={{ display: "inline-block", padding: "10px 18px", borderRadius: 999, fontSize: 14 * elScale(els, "cta"), fontWeight: 700, background: els?.cta?.color ?? t[1], color: t[0] }}>{rich(ctaLabel)}</span>
         </Movable>
       )}
-      <span style={{ position: "absolute", left: 26, right: 26, bottom: 14, display: "flex", justifyContent: "flex-end", fontSize: 11, letterSpacing: "0.06em", opacity: 0.75 }}>
-        {variant === "insta" ? `${index + 1} / ${total}` : `${look.handle ? "@" + look.handle + " · " : ""}${index + 1} / ${total}`}
-      </span>
+      <SlideFoot footer={footer} handle={variant === "insta" ? "" : look.handle} index={index} total={total} />
     </div>
+  );
+}
+
+/** Bas de slide : pseudo, numéro ou flèche qui invite à faire défiler (rien sur la dernière slide). */
+function SlideFoot({ footer, handle, index, total }: { footer: SlideFooter; handle?: string | null; index: number; total: number }) {
+  const name = footer.handle && handle ? "@" + handle.replace(/^@/, "") : "";
+  const last = index >= total - 1;
+  const mark = footer.mark === "numero" ? `${index + 1} / ${total}` : null;
+  const arrow = footer.mark === "fleche" && !last;
+  if (!name && !mark && !arrow) return null;
+  return (
+    <span style={{ position: "absolute", left: 26, right: 26, bottom: 14, display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8, fontSize: 11, letterSpacing: "0.06em", opacity: 0.75 }}>
+      {name && <span>{name}</span>}
+      {name && mark && <span aria-hidden="true">·</span>}
+      {mark && <span>{mark}</span>}
+      {arrow && <ArrowRight size={22} strokeWidth={1.6} aria-label="Fais défiler" />}
+    </span>
   );
 }
 
@@ -151,8 +170,8 @@ export function SlideThumb({ slide, n, style, look, on, onClick }: { slide: Slid
         fontFamily: bodyFont(look),
       }}
     >
-      <span style={{ fontSize: 7, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: tt[2] }}>{slide.kicker}</span>
-      <span style={titleCss(style, look, rule.up ? 9 : 11)}>{slide.title}</span>
+      <span style={{ fontSize: 7, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: tt[2] }}>{plain(slide.kicker)}</span>
+      <span style={titleCss(style, look, rule.up ? 9 : 11)}>{plain(slide.title)}</span>
       <span style={{ marginTop: "auto", alignSelf: "flex-end", fontSize: 9, fontWeight: 700, opacity: 0.75 }}>{n}</span>
     </button>
   );

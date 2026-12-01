@@ -4,7 +4,7 @@ import { parcoursOf } from "@/lib/cahier/plan";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { KPIS, MAX_FRAMES, MAX_SLIDES, OBJECTIVES } from "@/lib/studio/constants";
 import { InsufficientCreditsError, consumeCredits, creditsUsedFor } from "@/lib/studio/credits";
-import { cleanFrame, cleanSlide } from "@/lib/studio/generate";
+import { cleanFrame, cleanFooter, cleanSlide } from "@/lib/studio/generate";
 import { getPublication } from "@/lib/studio/publications";
 import type { StudioPublication } from "@/types/studio";
 
@@ -41,7 +41,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   if (b.content && pub.status !== "a_creer") {
     if (pub.format === "carrousel" && Array.isArray(b.content.slides)) {
       const slides = b.content.slides.slice(0, MAX_SLIDES).map((s) => cleanSlide(s as unknown as Record<string, unknown>, s));
-      patch.content = { slides };
+      patch.content = { slides, footer: cleanFooter(b.content.footer) };
     } else if (pub.format === "story" && Array.isArray(b.content.frames)) {
       const frames = b.content.frames.slice(0, MAX_FRAMES).map((f) => cleanFrame(f as unknown as Record<string, unknown>, f));
       patch.content = { frames };

@@ -7,7 +7,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { FREE_REWRITES, LAYOUTS, MAX_SLIDES, MIN_SLIDES, REFERENCE_STYLE, STYLES } from "@/lib/studio/constants";
 import { styleSwatch, titleCss, type Look } from "@/lib/studio/look";
 import { STRIP_BG, STRIP_FG } from "@/lib/studio/theme";
-import type { ElementKey, ElementStyle, ReferenceStyle, Slide, StudioPublication, StudioSettings, StudioStyleId } from "@/types/studio";
+import { DEFAULT_FOOTER, type ElementKey, type ElementStyle, type ReferenceStyle, type Slide, type SlideFooter, type StudioPublication, type StudioSettings, type StudioStyleId } from "@/types/studio";
 import { CreditsDialog } from "../CreditsDialog";
 import { FontLoader } from "../FontLoader";
 import { InstaPost, LAYOUT_NAME, SlideThumb, SlideView } from "../render/SlideView";
@@ -19,6 +19,7 @@ import {
 } from "./common";
 import { ColorRow } from "./ColorRow";
 import { ElementToolbar } from "./ElementToolbar";
+import { RichField } from "./RichField";
 import { downloadAll, exportNodes, slugify } from "./exportImages";
 
 const panel = `${card} flex flex-col p-5`;
@@ -45,6 +46,7 @@ export function CarouselEditor({ pub, settings, objectiveCounts, remainingPlanne
   const router = useRouter();
   const isMobile = useIsMobile();
   const [slides, setSlides] = useState<Slide[]>(pub.content.slides ?? []);
+  const [footer, setFooter] = useState<SlideFooter>(pub.content.footer ?? DEFAULT_FOOTER);
   const [sel, setSel] = useState(0);
   const [style, setStyle] = useState<StudioStyleId>(pub.style);
   const [view, setView] = useState<"editor" | "insta">("editor");
@@ -77,7 +79,7 @@ export function CarouselEditor({ pub, settings, objectiveCounts, remainingPlanne
   const created = status !== "a_creer";
   const saveState = useAutosave(
     pub.id,
-    { content: { slides }, caption, hashtags, alt_text: altText, style, objective, hook, cta },
+    { content: { slides, footer }, caption, hashtags, alt_text: altText, style, objective, hook, cta },
     created,
   );
 
@@ -225,7 +227,7 @@ export function CarouselEditor({ pub, settings, objectiveCounts, remainingPlanne
       const res = await fetch(`/api/studio/publications/${pub.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: { slides }, caption, hashtags, alt_text: altText, style, objective, export_urls: urls, status: "cree" }),
+        body: JSON.stringify({ content: { slides, footer }, caption, hashtags, alt_text: altText, style, objective, export_urls: urls, status: "cree" }),
       });
       if (!res.ok) throw new Error((await res.json()).error);
       downloadAll(dataUrls, slugify(pub.title));
@@ -289,10 +291,10 @@ export function CarouselEditor({ pub, settings, objectiveCounts, remainingPlanne
   const preview =
     view === "insta" ? (
       <InstaPost look={look} dots={n} sel={i} caption={caption}>
-        <SlideView slide={cs} index={i} total={n} style={style} look={look} variant="insta" />
+        <SlideView slide={cs} index={i} total={n} style={style} look={look} variant="insta" footer={footer} />
       </InstaPost>
     ) : (
-      <SlideView slide={cs} index={i} total={n} style={style} look={look} edit={editHandlers} />
+      <SlideView slide={cs} index={i} total={n} style={style} look={look} edit={editHandlers} footer={footer} />
     );
 
   const nav = (
@@ -313,18 +315,11 @@ export function CarouselEditor({ pub, settings, objectiveCounts, remainingPlanne
         <h2 className={h2}>Textes de la slide {i + 1}</h2>
         <span className={`text-xs ${muted}`}>{LAYOUT_NAME[lay]}</span>
       </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="kicker" className={lbl}>Surtitre</label>
-        <input id="kicker" type="text" className={`${field} text-sm`} value={cs.kicker} onChange={(e) => upd({ kicker: e.target.value })} />
-      </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="titre" className={lbl}>Titre</label>
-        <textarea id="titre" rows={2} className={`${textarea} resize-y text-sm`} value={cs.title} onChange={(e) => upd({ title: e.target.value })} />
-      </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="texte" className={lbl}>{lay === "list" ? "Éléments de la liste (un par ligne)" : lay === "quote" ? "Nom de la cliente ou précision" : "Texte"}</label>
-        <textarea id="texte" rows={4} className={`${textarea} resize-y text-sm`} value={cs.body} onChange={(e) => upd({ body: e.target.value })} />
-      </div>
+      <RichField id="kicker" label="Surtitre" value={cs.kicker} onChange={(v) => upd({ kicker: v })} className={`${field} text-sm`} />
+      <RichField id="titre" label="Titre" rows={2} value={cs.title} onChange={(v) => upd({ title: v })} className={`${textarea} resize-y text-sm`} />
+      <RichField id="texte" label={lay === "list" ? "Éléments de la liste (un par ligne)" : lay === "quote" ? "Nom de la cliente ou précision" : "Texte"} rows={4}
+        value={cs.body} onChange={(v) => upd({ body: v })} className={`${textarea} resize-y text-sm`} />
+      <p className={`m-0 text-xs ${muted}`}>Sélectionne des mots puis clique sur <b>G</b> (gras) ou <i>I</i> (italique).</p>
       <div className="mt-auto flex flex-wrap items-center gap-2.5">
         <button
           type="button"
@@ -420,6 +415,22 @@ export function CarouselEditor({ pub, settings, objectiveCounts, remainingPlanne
             </button>
           );
         })}
+      </div>
+      <div className="flex flex-col gap-2.5 rounded-[14px] bg-[var(--sable)] p-3.5">
+        <span className="text-[15px] font-bold">Bas des slides</span>
+        <div role="group" aria-label="Marque en bas des slides" className="flex flex-wrap gap-1.5">
+          {([["numero", "Numéro (1 / 6)"], ["fleche", "Flèche"], ["aucun", "Rien"]] as const).map(([v, l]) => (
+            <button key={v} type="button" aria-pressed={footer.mark === v} onClick={() => setFooter({ ...footer, mark: v })}
+              className={`min-h-10 rounded-full px-3.5 text-[13px] font-bold ${footer.mark === v ? "bg-[var(--cacao)] text-[var(--ivoire)]" : "border border-[var(--mocha)]/40 bg-[var(--ivoire)] text-[var(--cacao)]"}`}>
+              {l}
+            </button>
+          ))}
+        </div>
+        <label className="flex min-h-10 cursor-pointer items-center gap-2 text-[13px]">
+          <input type="checkbox" checked={footer.handle} onChange={(e) => setFooter({ ...footer, handle: e.target.checked })} className="h-4 w-4 accent-[var(--cacao)]" />
+          Afficher mon nom de compte{look.handle ? ` (@${look.handle.replace(/^@/, "")})` : ""}
+        </label>
+        <span className={`text-xs ${muted}`}>La flèche invite à faire défiler : elle n&apos;apparaît pas sur la dernière slide.</span>
       </div>
       <div className="flex flex-col gap-2.5 rounded-[14px] bg-[var(--sable)] p-3.5">
         <span className="text-[15px] font-bold">Montre-moi un carrousel que tu aimes</span>
@@ -543,7 +554,7 @@ export function CarouselEditor({ pub, settings, objectiveCounts, remainingPlanne
     <div aria-hidden="true" style={{ position: "fixed", left: -10000, top: 0, pointerEvents: "none" }}>
       {slides.map((s, k) => (
         <div key={k} ref={(el) => { exportRefs.current[k] = el; }} style={{ width: 360 }}>
-          <SlideView slide={s} index={k} total={n} style={style} look={look} variant="export" />
+          <SlideView slide={s} index={k} total={n} style={style} look={look} variant="export" footer={footer} />
         </div>
       ))}
     </div>
@@ -565,7 +576,7 @@ export function CarouselEditor({ pub, settings, objectiveCounts, remainingPlanne
         {mobileHeader}
         <div className="flex flex-col items-center gap-2.5">
           {view === "insta" ? <div className="w-full max-w-[300px]">{preview}</div> : (
-            <Scaled base={360} width={240} ratio={1.25}><SlideView slide={cs} index={i} total={n} style={style} look={look} edit={editHandlers} /></Scaled>
+            <Scaled base={360} width={240} ratio={1.25}><SlideView slide={cs} index={i} total={n} style={style} look={look} edit={editHandlers} footer={footer} /></Scaled>
           )}
           <ViewToggle view={view} setView={setView} />
           {view === "editor" && toolbar}

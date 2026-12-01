@@ -5,6 +5,7 @@ import type {
   Elements,
   ReferenceStyle,
   Slide,
+  SlideFooter,
   SlideLayout,
   SlideTone,
   StickerKind,
@@ -86,9 +87,14 @@ function cleanElements(v: unknown): Elements | undefined {
     if (!e || typeof e !== "object") continue;
     const num = (n: unknown) => (typeof n === "number" && n >= 0 && n <= 100 ? n : null);
     const scale = typeof e.scale === "number" ? Math.min(2.5, Math.max(0.5, e.scale)) : 1;
-    out[k] = { x: num(e.x), y: num(e.y), color: hexOrNull(e.color), scale };
+    const align = e.align === "left" || e.align === "center" || e.align === "right" ? e.align : null;
+    out[k] = { x: num(e.x), y: num(e.y), color: hexOrNull(e.color), scale, align };
   }
   return out;
+}
+export function cleanFooter(v: unknown): SlideFooter {
+  const f = (v ?? {}) as Record<string, unknown>;
+  return { handle: f.handle !== false, mark: f.mark === "fleche" || f.mark === "aucun" ? f.mark : "numero" };
 }
 const str = (v: unknown, max = 400) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 

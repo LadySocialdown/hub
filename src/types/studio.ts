@@ -15,7 +15,9 @@ export type ElementStyle = {
   y?: number | null;
   color?: string | null;
   scale?: number;
+  align?: TextAlign | null;
 };
+export type TextAlign = "left" | "center" | "right";
 export type ElementKey = "kicker" | "title" | "body" | "cta" | "sub" | "sticker";
 export type Elements = Partial<Record<ElementKey, ElementStyle>>;
 
@@ -99,9 +101,14 @@ export type StoryFrame = {
   elements?: Elements;
 }
 
+/** Bas des slides d'un carrousel : pseudo et numéro, flèche « swipe » ou rien. */
+export type SlideFooter = { handle: boolean; mark: "numero" | "fleche" | "aucun" };
+export const DEFAULT_FOOTER: SlideFooter = { handle: true, mark: "numero" };
+
 export type PublicationContent = {
   slides?: Slide[];
   frames?: StoryFrame[];
+  footer?: SlideFooter;
 }
 
 export type StudioPublication = {

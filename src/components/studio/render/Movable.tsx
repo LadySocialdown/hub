@@ -41,6 +41,11 @@ export function Movable({
     ? { position: "absolute", left: `${el!.x}%`, top: `${el!.y}%`, transform: "translate(-50%, -50%)", width: "86%", zIndex: 2 }
     : { position: "relative", ...flowStyle };
   if (el?.color) style.color = el.color;
+  if (el?.align) {
+    style.textAlign = el.align;
+    // Un bouton (largeur ajustée au texte) se déplace lui-même vers la gauche, le centre ou la droite.
+    if (!free && flowStyle?.alignSelf) style.alignSelf = el.align === "left" ? "flex-start" : el.align === "center" ? "center" : "flex-end";
+  }
   if (edit) {
     style.cursor = "move";
     style.touchAction = "none";
