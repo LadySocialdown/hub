@@ -19,6 +19,7 @@ import {
 } from "./common";
 import { ColorRow } from "./ColorRow";
 import { ElementToolbar } from "./ElementToolbar";
+import { PhotoControls } from "./PhotoControls";
 import { RichField } from "./RichField";
 import { downloadAll, exportNodes, slugify } from "./exportImages";
 
@@ -67,7 +68,7 @@ export function StoryEditor({ pub, settings, objectiveCounts, remainingPlanned, 
   const updEl = (k: ElementKey, patch: Partial<ElementStyle>) =>
     setFrames((a) => a.map((x, j) => (j === i ? { ...x, elements: { ...x.elements, [k]: { ...x.elements?.[k], ...patch } } } : x)));
   const editHandlers = { selected: selEl, onSelect: setSelEl, onMove: (k: ElementKey, pos: { x: number; y: number }) => updEl(k, pos),
-    onFreeze: (positions: Partial<Record<ElementKey, { x: number; y: number }>>) =>
+    onFreeze: (positions: Partial<Record<ElementKey, { x: number; y: number; w?: number; ratio?: number }>>) =>
       setFrames((a) => a.map((x, j) => {
         if (j !== i) return x;
         const els = { ...x.elements };
@@ -299,6 +300,7 @@ export function StoryEditor({ pub, settings, objectiveCounts, remainingPlanned, 
           {imageGeneration ? "Générer un visuel" : "Bientôt disponible"}
         </button>
       </div>
+      {f.bg === "photo" && !!f.photo_url && <PhotoControls url={f.photo_url} value={f.photo_style} onChange={(ps) => upd({ photo_style: ps })} shapes={false} frameRatio={9 / 16} />}
       <div className="mt-2 flex flex-col gap-3 border-t border-[var(--mocha-light)] pt-3">
         <ColorRow id="s-bg" label="Couleur de fond" value={f.bg_color} onChange={(v) => upd({ bg_color: v, bg: "color", photo_url: v ? null : f.photo_url })} look={look} />
         <ColorRow id="s-fg" label="Couleur du texte" value={f.text_color} onChange={(v) => upd({ text_color: v })} look={look} />

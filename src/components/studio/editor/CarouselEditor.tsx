@@ -19,6 +19,7 @@ import {
 } from "./common";
 import { ColorRow } from "./ColorRow";
 import { ElementToolbar } from "./ElementToolbar";
+import { PhotoControls } from "./PhotoControls";
 import { RichField } from "./RichField";
 import { downloadAll, exportNodes, slugify } from "./exportImages";
 
@@ -95,7 +96,7 @@ export function CarouselEditor({ pub, settings, objectiveCounts, remainingPlanne
   const updEl = (k: ElementKey, patch: Partial<ElementStyle>) =>
     setSlides((a) => a.map((x, j) => (j === i ? { ...x, elements: { ...x.elements, [k]: { ...x.elements?.[k], ...patch } } } : x)));
   const editHandlers = { selected: selEl, onSelect: setSelEl, onMove: (k: ElementKey, pos: { x: number; y: number }) => updEl(k, pos),
-    onFreeze: (positions: Partial<Record<ElementKey, { x: number; y: number }>>) =>
+    onFreeze: (positions: Partial<Record<ElementKey, { x: number; y: number; w?: number; ratio?: number }>>) =>
       setSlides((a) => a.map((x, j) => {
         if (j !== i) return x;
         const els = { ...x.elements };
@@ -515,7 +516,7 @@ export function CarouselEditor({ pub, settings, objectiveCounts, remainingPlanne
       <div className="flex flex-col gap-0.5">
         <h2 className={h2}>3. Visuel de la slide {i + 1}</h2>
         <span className={`text-[13px] ${muted}`}>
-          {lay === "cover" || lay === "photo" ? "Ta propre photo rend le carrousel plus authentique." : "Cette mise en page n’affiche pas de photo. Choisis « Couverture » ou « Photo + texte » pour en ajouter une."}
+          {lay === "cover" || lay === "photo" || cs.photo_style?.shape === "plein" ? "Ta propre photo rend le carrousel plus authentique." : "Cette mise en page n’affiche la photo qu’en plein cadre. Choisis « Couverture » ou « Photo + texte » pour une photo dans la slide."}
         </span>
       </div>
       <label htmlFor="photo" className="flex min-h-11 cursor-pointer items-center justify-center rounded-full bg-[var(--cacao)] text-sm font-bold text-[var(--ivoire)]">Ajouter ma photo</label>
@@ -527,6 +528,7 @@ export function CarouselEditor({ pub, settings, objectiveCounts, remainingPlanne
         </button>
         <button type="button" onClick={() => upd({ photo_url: null, photo_label: "", generated: false })} className="min-h-11 flex-1 rounded-full border border-[var(--mocha)]/40 bg-transparent text-[13px] text-[var(--cacao)]">Sans visuel</button>
       </div>
+      {!!cs.photo_url && <PhotoControls url={cs.photo_url} value={cs.photo_style} onChange={(ps) => upd({ photo_style: ps })} />}
       <div className="mt-2 flex flex-col gap-3 border-t border-[var(--mocha-light)] pt-3">
         <ColorRow id="c-bg" label="Couleur de fond" value={cs.bg_color} onChange={(v) => upd({ bg_color: v })} look={look} />
         <ColorRow id="c-fg" label="Couleur du texte" value={cs.text_color} onChange={(v) => upd({ text_color: v })} look={look} />

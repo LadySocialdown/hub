@@ -8,8 +8,10 @@ export type EditHandlers = {
   onSelect: (k: ElementKey | null) => void;
   onMove: (k: ElementKey, pos: { x: number; y: number }) => void;
   /** Fige la position actuelle de tous les textes, pour qu'aucun ne bouge quand on en déplace un. */
-  onFreeze: (positions: Partial<Record<ElementKey, { x: number; y: number }>>) => void;
+  onFreeze: (positions: Partial<Record<ElementKey, FrozenPos>>) => void;
 };
+
+export type FrozenPos = { x: number; y: number; w?: number; ratio?: number };
 
 const clamp = (v: number) => Math.min(95, Math.max(5, Math.round(v * 10) / 10));
 
@@ -23,13 +25,15 @@ export function elScale(els: Elements | undefined, k: ElementKey) {
  * En édition : un clic le sélectionne, un glisser le déplace.
  */
 export function Movable({
-  k, el, edit, box, flowStyle, children,
+  k, el, edit, box, flowStyle, freeStyle, children,
 }: {
   k: ElementKey;
   el: ElementStyle | undefined;
   edit?: EditHandlers;
   box: RefObject<HTMLDivElement | null>;
   flowStyle?: CSSProperties;
+  /** Remplace la largeur par défaut (86 %) une fois l'élément posé librement (la photo garde sa taille). */
+  freeStyle?: CSSProperties;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -38,7 +42,7 @@ export function Movable({
   const sel = !!edit && edit.selected === k;
 
   const style: CSSProperties = free
-    ? { position: "absolute", left: `${el!.x}%`, top: `${el!.y}%`, transform: "translate(-50%, -50%)", width: "86%", zIndex: 2 }
+    ? { position: "absolute", left: `${el!.x}%`, top: `${el!.y}%`, transform: "translate(-50%, -50%)", width: "86%", zIndex: 2, ...freeStyle }
     : { position: "relative", ...flowStyle };
   if (el?.color) style.color = el.color;
   if (el?.align) {
@@ -62,14 +66,18 @@ export function Movable({
     e.preventDefault();
     edit.onSelect(k);
     const r = box.current.getBoundingClientRect();
-    const me = ref.current.getBoundingClientRect();
+    const me = (ref.current.querySelector<HTMLElement>("[data-frame]") ?? ref.current).getBoundingClientRect();
     if (!free) {
-      const positions: Partial<Record<ElementKey, { x: number; y: number }>> = {};
+      const positions: Partial<Record<ElementKey, FrozenPos>> = {};
       box.current.querySelectorAll<HTMLElement>("[data-el]").forEach((node) => {
-        const b = node.getBoundingClientRect();
-        positions[node.dataset.el as ElementKey] = {
+        // Une photo se mesure sur son cadre (le conteneur occupe tout l'espace libre).
+        const frame = node.querySelector<HTMLElement>("[data-frame]");
+        const b = (frame ?? node).getBoundingClientRect();
+        const key = node.dataset.el as ElementKey;
+        positions[key] = {
           x: clamp(((b.left + b.width / 2 - r.left) / r.width) * 100),
           y: clamp(((b.top + b.height / 2 - r.top) / r.height) * 100),
+          ...(frame ? { w: ((b.width / r.width) * 100) / (node.dataset.scale ? Number(node.dataset.scale) : 1), ratio: b.height / b.width } : {}),
         };
       });
       edit.onFreeze(positions);
@@ -97,7 +105,7 @@ export function Movable({
   }
 
   return (
-    <div ref={ref} data-el={k} style={style} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+    <div ref={ref} data-el={k} data-scale={el?.scale ?? 1} style={style} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
       role={edit ? "button" : undefined} aria-label={edit ? "Sélectionner et déplacer cet élément" : undefined} aria-pressed={edit ? sel : undefined}>
       {children}
     </div>

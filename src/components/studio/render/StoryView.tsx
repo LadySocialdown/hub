@@ -1,7 +1,7 @@
 "use client";
 
-/* eslint-disable @next/next/no-img-element */
 import { useRef, type CSSProperties } from "react";
+import { PhotoFill, photoStyleOf } from "./Photo";
 import { hasBold, plain, rich } from "./RichText";
 import { Movable, elScale, type EditHandlers } from "./Movable";
 import { bodyFont, darkest, photoGradient, readable, storyTones, titleCss, type Look } from "@/lib/studio/look";
@@ -53,7 +53,11 @@ export function StoryView({
 
   return (
     <div ref={boxRef} style={box} onPointerDown={edit ? () => edit.onSelect(null) : undefined}>
-      {hasImg && <img src={frame.photo_url!} alt="Fond de la story" crossOrigin="anonymous" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />}
+      {hasImg && (
+        <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+          <PhotoFill url={frame.photo_url!} alt="Fond de la story" ps={photoStyleOf(frame.photo_style)} />
+        </div>
+      )}
       {isPhotoBg && !hasImg && !exp && (
         <span style={{ position: "absolute", left: 16, right: 16, bottom: exp ? 16 : 56, textAlign: "center", fontSize: 10, lineHeight: 1.35, opacity: 0.6 }}>
           {frame.bg === "gen" ? "Visuel généré : " + (frame.photo_label || frame.title) : "Ta photo : " + (frame.photo_label || "à ajouter")}

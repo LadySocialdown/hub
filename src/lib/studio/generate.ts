@@ -4,6 +4,8 @@ import { KPIS, MAX_FRAMES, MAX_SLIDES, MIN_SLIDES } from "@/lib/studio/constants
 import type {
   Elements,
   ReferenceStyle,
+  PhotoShape,
+  PhotoStyle,
   Slide,
   SlideFooter,
   SlideLayout,
@@ -78,7 +80,7 @@ export async function askJson<T>(sys: string, content: Anthropic.MessageParam["c
 }
 
 const hexOrNull = (v: unknown) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v.toUpperCase() : null);
-const EL_KEYS = ["kicker", "title", "body", "cta", "sub", "sticker"] as const;
+const EL_KEYS = ["kicker", "title", "body", "cta", "sub", "sticker", "photo"] as const;
 function cleanElements(v: unknown): Elements | undefined {
   if (!v || typeof v !== "object") return undefined;
   const out: Elements = {};
@@ -88,10 +90,23 @@ function cleanElements(v: unknown): Elements | undefined {
     const num = (n: unknown) => (typeof n === "number" && n >= 0 && n <= 100 ? n : null);
     const scale = typeof e.scale === "number" ? Math.min(2.5, Math.max(0.5, e.scale)) : 1;
     const align = e.align === "left" || e.align === "center" || e.align === "right" ? e.align : null;
-    out[k] = { x: num(e.x), y: num(e.y), color: hexOrNull(e.color), scale, align };
+    const w = typeof e.w === "number" && e.w > 5 && e.w <= 100 ? e.w : undefined;
+    const ratio = typeof e.ratio === "number" && e.ratio > 0.2 && e.ratio < 5 ? e.ratio : undefined;
+    out[k] = { x: num(e.x), y: num(e.y), color: hexOrNull(e.color), scale, align, ...(w ? { w } : {}), ...(ratio ? { ratio } : {}) };
   }
   return out;
 }
+const SHAPES: PhotoShape[] = ["arrondi", "droit", "carre", "rond", "arche", "plein"];
+export function cleanPhoto(v: unknown): PhotoStyle | undefined {
+  if (!v || typeof v !== "object") return undefined;
+  const p = v as Record<string, unknown>;
+  const n = (x: unknown, lo: number, hi: number, d: number) => (typeof x === "number" && Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d);
+  return {
+    shape: SHAPES.includes(p.shape as PhotoShape) ? (p.shape as PhotoShape) : "arrondi",
+    fx: n(p.fx, 0, 100, 50), fy: n(p.fy, 0, 100, 50), zoom: n(p.zoom, 1, 3, 1), veil: n(p.veil, -60, 60, 0),
+  };
+}
+
 export function cleanFooter(v: unknown): SlideFooter {
   const f = (v ?? {}) as Record<string, unknown>;
   return { handle: f.handle !== false, mark: f.mark === "fleche" || f.mark === "aucun" ? f.mark : "numero" };
@@ -109,6 +124,7 @@ export function cleanSlide(raw: Record<string, unknown>, keep?: Partial<Slide>):
     photo_url: keep?.photo_url ?? null,
     photo_label: keep?.photo_label ?? str(raw.photo_label, 120),
     generated: keep?.generated ?? false,
+    photo_style: cleanPhoto(keep?.photo_style),
     bg_color: hexOrNull(keep?.bg_color),
     text_color: hexOrNull(keep?.text_color),
     elements: cleanElements(keep?.elements),
@@ -128,6 +144,7 @@ export function cleanFrame(raw: Record<string, unknown>, keep?: Partial<StoryFra
     bg,
     photo_url: keep?.photo_url ?? null,
     photo_label: keep?.photo_label ?? str(raw.photo_label, 120),
+    photo_style: cleanPhoto(keep?.photo_style),
     tone: TONES.includes(raw.tone as SlideTone) ? (raw.tone as SlideTone) : keep?.tone ?? "dark",
     bg_color: hexOrNull(keep?.bg_color),
     text_color: hexOrNull(keep?.text_color),

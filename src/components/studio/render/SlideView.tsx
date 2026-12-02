@@ -4,6 +4,7 @@
 import { useRef, type CSSProperties } from "react";
 import { ArrowRight } from "lucide-react";
 import { Movable, elScale, type EditHandlers } from "./Movable";
+import { PhotoFill, photoStyleOf, shapeRadius, shapeRatio } from "./Photo";
 import { hasBold, plain, rich } from "./RichText";
 import { LAYOUTS } from "@/lib/studio/constants";
 import { INSTA } from "@/lib/studio/theme";
@@ -45,7 +46,10 @@ export function SlideView({
   const big = lay === "cover" || lay === "cta" || lay === "text" || lay === "quote";
   const titleSize = lay === "cover" ? (rule.up ? 30 : 38) : big ? (rule.up ? 26 : 34) : rule.up ? 20 : 28;
   const hasImg = !!slide.photo_url;
-  const showPhoto = (lay === "cover" || lay === "photo") && (hasImg || !!slide.photo_label);
+  const ps = photoStyleOf(slide.photo_style);
+  // Plein cadre : la photo passe en fond, quelle que soit la mise en page.
+  const full = hasImg && ps.shape === "plein";
+  const showPhoto = !full && (lay === "cover" || lay === "photo") && (hasImg || !!slide.photo_label);
   const items = (slide.body || "").split("\n").filter((x) => x.trim());
   const showLogo = variant !== "insta" && index === 0 && lay === "cover" && !!look.logo_url && look.show_logo_on_cover;
 
@@ -63,7 +67,8 @@ export function SlideView({
     borderRadius: variant === "insta" || variant === "export" ? 0 : rule.radius,
     boxShadow: variant === "editor" ? "0 10px 30px rgba(47,74,58,0.18)" : "none",
     background: t[0],
-    color: t[1],
+    color: full && !slide.text_color && ps.veil <= 0 ? "#FFFFFF" : t[1],
+    textShadow: full && ps.veil <= 0 ? "0 1px 8px rgba(0,0,0,0.35)" : undefined,
     fontFamily: bodyFont(look),
     justifyContent: lay === "cta" || lay === "quote" || lay === "text" ? "center" : undefined,
     borderTop: style === "edito" ? `1px solid ${t[2]}` : undefined,
@@ -71,6 +76,11 @@ export function SlideView({
 
   return (
     <div ref={boxRef} style={box} onPointerDown={edit ? () => edit.onSelect(null) : undefined}>
+      {full && (
+        <div aria-hidden={false} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+          <PhotoFill url={slide.photo_url!} alt={slide.photo_label || "Photo de la slide"} ps={ps} />
+        </div>
+      )}
       {showLogo && (
         <img src={look.logo_url!} alt="" crossOrigin="anonymous" style={{ width: 44, height: 44, objectFit: "contain", borderRadius: 8, background: "rgba(255,255,255,0.85)" }} />
       )}
@@ -85,30 +95,45 @@ export function SlideView({
       <Movable k="title" el={els?.title} edit={edit} box={boxRef}>
         <span style={{ ...titleCss(style, look, titleSize * elScale(els, "title")), ...(hasBold(slide.title) ? { fontWeight: 400 } : {}), display: "block", whiteSpace: "pre-line" }}>{rich(slide.title, titleCss(style, look, 10).fontStyle === "italic")}</span>
       </Movable>
-      {showPhoto && (
-        <div
-          style={{
-            flex: 1,
-            minHeight: 110,
-            borderRadius: Math.max(0, rule.radius - 4),
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            textAlign: "center",
-            padding: hasImg ? 0 : 12,
-            fontSize: 13,
-            overflow: "hidden",
-            border: hasImg || variant === "export" ? "none" : `1px dashed ${t[2]}`,
-            background: t[0] === look.colors.principale ? "rgba(251,247,240,0.08)" : "rgba(47,74,58,0.06)",
-          }}
-        >
-          {hasImg ? (
-            <img src={slide.photo_url!} alt={slide.photo_label || "Photo de la slide"} crossOrigin="anonymous" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "inherit" }} />
-          ) : (
-            variant !== "export" && <span>{slide.generated ? "Visuel généré : " : "Ta photo : "}{slide.photo_label}</span>
-          )}
-        </div>
-      )}
+      {showPhoto && (() => {
+        const ph = els?.photo;
+        const photoFree = ph?.x != null && ph?.y != null;
+        const scale = ph?.scale ?? 1;
+        const ratio = shapeRatio(ps.shape);
+        const frame: CSSProperties = {
+          position: "relative",
+          overflow: "hidden",
+          borderRadius: shapeRadius(ps.shape, rule.radius - 4),
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          textAlign: "center",
+          padding: hasImg ? 0 : 12,
+          fontSize: 13,
+          border: hasImg || variant === "export" ? "none" : `1px dashed ${t[2]}`,
+          background: t[0] === look.colors.principale ? "rgba(251,247,240,0.08)" : "rgba(47,74,58,0.06)",
+          boxSizing: "border-box",
+          ...(photoFree
+            ? { width: "100%", aspectRatio: ratio ?? 1 / (ph?.ratio ?? 0.75) }
+            : ratio
+              ? { height: `${Math.round(scale * 100)}%`, aspectRatio: ratio, maxWidth: "100%" }
+              : { width: `${Math.round(scale * 100)}%`, height: `${Math.round(scale * 100)}%` }),
+        };
+        const justify = ph?.align === "left" ? "flex-start" : ph?.align === "right" ? "flex-end" : "center";
+        return (
+          <Movable k="photo" el={ph} edit={edit} box={boxRef}
+            flowStyle={{ flex: 1, minHeight: 110, display: "flex", alignItems: "center", justifyContent: justify }}
+            freeStyle={{ width: `${Math.min(100, (ph?.w ?? 80) * scale)}%`, zIndex: 1 }}>
+            <div data-frame style={frame}>
+              {hasImg ? (
+                <PhotoFill url={slide.photo_url!} alt={slide.photo_label || "Photo de la slide"} ps={ps} />
+              ) : (
+                variant !== "export" && <span>{slide.generated ? "Visuel généré : " : "Ta photo : "}{slide.photo_label}</span>
+              )}
+            </div>
+          </Movable>
+        );
+      })()}
       {(lay === "list" || !!slide.body) && (
         <Movable k="body" el={els?.body} edit={edit} box={boxRef}>
       {lay === "list" && (

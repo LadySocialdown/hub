@@ -16,9 +16,17 @@ export type ElementStyle = {
   color?: string | null;
   scale?: number;
   align?: TextAlign | null;
+  /** Photo posée librement : largeur de base (en % de la slide) et rapport hauteur / largeur. */
+  w?: number;
+  ratio?: number;
 };
+
+/** Forme et cadrage d'une photo. fx / fy : point visible (en %), zoom ≥ 1, voile : -60 (assombrir) à 60 (éclaircir). */
+export type PhotoShape = "arrondi" | "droit" | "carre" | "rond" | "arche" | "plein";
+export type PhotoStyle = { shape: PhotoShape; fx: number; fy: number; zoom: number; veil: number };
+export const DEFAULT_PHOTO: PhotoStyle = { shape: "arrondi", fx: 50, fy: 50, zoom: 1, veil: 0 };
 export type TextAlign = "left" | "center" | "right";
-export type ElementKey = "kicker" | "title" | "body" | "cta" | "sub" | "sticker";
+export type ElementKey = "kicker" | "title" | "body" | "cta" | "sub" | "sticker" | "photo";
 export type Elements = Partial<Record<ElementKey, ElementStyle>>;
 
 export type StudioColors = {
@@ -79,6 +87,7 @@ export type Slide = {
   photo_url?: string | null;
   photo_label?: string;
   generated?: boolean;
+  photo_style?: PhotoStyle;
   /** Couleurs choisies par l'élève pour cette slide (sinon celles du style). */
   bg_color?: string | null;
   text_color?: string | null;
@@ -95,6 +104,7 @@ export type StoryFrame = {
   bg: FrameBg;
   photo_url?: string | null;
   photo_label?: string;
+  photo_style?: PhotoStyle;
   tone: SlideTone;
   bg_color?: string | null;
   text_color?: string | null;

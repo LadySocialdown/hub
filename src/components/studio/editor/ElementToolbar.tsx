@@ -11,6 +11,7 @@ const NAMES: Record<ElementKey, string> = {
   cta: "Bouton",
   sub: "Petit texte",
   sticker: "Élément interactif",
+  photo: "Photo",
 };
 
 /** Barre d'outils de l'élément sélectionné sur le visuel : couleur, taille, position. */
@@ -47,7 +48,7 @@ export function ElementToolbar({
         <span className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--mocha)]">{name}</span>
         <button type="button" onClick={onClose} aria-label="Fermer" className={round}><X size={15} aria-hidden="true" /></button>
       </div>
-      {selected !== "sticker" && (
+      {selected !== "sticker" && selected !== "photo" && (
         <div role="group" aria-label="Couleur" className="flex flex-wrap items-center gap-1.5">
           <button type="button" aria-pressed={cur === null} onClick={() => onChange({ color: null })}
             className={`h-9 rounded-full px-2.5 text-xs font-bold text-[var(--cacao)] ${cur === null ? "border-2 border-[var(--cacao)] bg-[var(--sable)]" : "border border-[var(--mocha)]/40"}`}>
@@ -65,7 +66,7 @@ export function ElementToolbar({
         </div>
       )}
       {selected !== "sticker" && (
-        <div role="group" aria-label="Alignement du texte" className="flex items-center gap-1.5">
+        <div role="group" aria-label="Alignement" className="flex items-center gap-1.5">
           <span className="text-xs font-bold">Alignement</span>
           {([["left", "À gauche", AlignLeft], ["center", "Centré", AlignCenter], ["right", "À droite", AlignRight]] as const).map(([v, label, Icon]) => {
             const on = (el?.align ?? defaultAlign) === v;
@@ -80,16 +81,16 @@ export function ElementToolbar({
       )}
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-xs font-bold">Taille</span>
-        <button type="button" aria-label="Plus petit" disabled={scale <= 0.5} onClick={() => onChange({ scale: Math.max(0.5, Math.round((scale - 0.1) * 10) / 10) })} className={round}><Minus size={15} aria-hidden="true" /></button>
+        <button type="button" aria-label="Plus petit" disabled={scale <= (selected === "photo" ? 0.3 : 0.5)} onClick={() => onChange({ scale: Math.max(selected === "photo" ? 0.3 : 0.5, Math.round((scale - 0.1) * 10) / 10) })} className={round}><Minus size={15} aria-hidden="true" /></button>
         <span className="min-w-10 text-center text-xs">{Math.round(scale * 100)} %</span>
-        <button type="button" aria-label="Plus grand" disabled={scale >= 2.5} onClick={() => onChange({ scale: Math.min(2.5, Math.round((scale + 0.1) * 10) / 10) })} className={round}><Plus size={15} aria-hidden="true" /></button>
+        <button type="button" aria-label="Plus grand" disabled={scale >= (selected === "photo" ? 1 : 2.5)} onClick={() => onChange({ scale: Math.min(selected === "photo" ? 1 : 2.5, Math.round((scale + 0.1) * 10) / 10) })} className={round}><Plus size={15} aria-hidden="true" /></button>
         <button type="button" disabled={!moved} onClick={() => onChange({ x: null, y: null })}
           className="ml-auto inline-flex h-9 items-center gap-1 rounded-full border border-[var(--mocha)]/40 px-2.5 text-xs text-[var(--cacao)] disabled:opacity-40">
           <RotateCcw size={13} aria-hidden="true" />
           Remettre en place
         </button>
       </div>
-      <span className="text-[11px] text-[var(--noir)] opacity-60">Glisse le texte directement sur le visuel pour le déplacer.</span>
+      <span className="text-[11px] text-[var(--noir)] opacity-60">{selected === "photo" ? "Glisse la photo sur le visuel pour la déplacer. Pour la recadrer, utilise « Visuel de la slide »." : "Glisse le texte directement sur le visuel pour le déplacer."}</span>
     </div>
   );
 }
