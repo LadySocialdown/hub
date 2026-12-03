@@ -90,7 +90,7 @@ export function ElementToolbar({
           Remettre en place
         </button>
       </div>
-      <span className="text-[11px] text-[var(--noir)] opacity-60">{selected === "photo" ? "Glisse la photo pour la déplacer, tire un coin pour changer sa taille. Pour la recadrer, utilise « Visuel de la slide »." : "Glisse le texte pour le déplacer, tire un coin pour changer sa taille."}</span>
+      <span className="text-[11px] text-[var(--noir)] opacity-60">{selected === "photo" ? "Glisse la photo pour la déplacer, tire un coin pour changer sa taille. Pour la recadrer, utilise « Recadrer » dans les réglages de la photo." : "Glisse le texte pour le déplacer, tire un coin pour changer sa taille."}</span>
     </div>
   );
 }

@@ -301,7 +301,7 @@ export function StoryEditor({ pub, settings, objectiveCounts, remainingPlanned, 
           {imageGeneration ? "Générer un visuel" : "Bientôt disponible"}
         </button>
       </div>
-      {f.bg === "photo" && !!f.photo_url && <PhotoControls url={f.photo_url} value={f.photo_style} onChange={(ps) => upd({ photo_style: ps })} shapes={false} frameRatio={9 / 16} />}
+      {f.bg === "photo" && !!f.photo_url && <PhotoControls url={f.photo_url} value={f.photo_style} onChange={(ps) => upd({ photo_style: ps })} frameRatio={9 / 16} fallbackShape="plein" fullLabel="La photo remplit toute la story. Choisis une autre forme pour la poser dans la story, la déplacer et changer sa taille." />}
       <div className="mt-2 flex flex-col gap-3 border-t border-[var(--mocha-light)] pt-3">
         <ColorRow id="s-bg" label="Couleur de fond" value={f.bg_color} onChange={(v) => upd({ bg_color: v, bg: "color", photo_url: v ? null : f.photo_url })} look={look} />
         <ColorRow id="s-fg" label="Couleur du texte" value={f.text_color} onChange={(v) => upd({ text_color: v })} look={look} />

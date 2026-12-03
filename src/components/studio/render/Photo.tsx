@@ -2,7 +2,8 @@
 import type { CSSProperties } from "react";
 import { DEFAULT_PHOTO, type PhotoShape, type PhotoStyle } from "@/types/studio";
 
-export const photoStyleOf = (ps?: PhotoStyle): PhotoStyle => ({ ...DEFAULT_PHOTO, ...ps });
+/** En story, une photo remplit le fond par défaut ; en carrousel, elle est arrondie dans la slide. */
+export const photoStyleOf = (ps?: PhotoStyle, fallback: PhotoShape = DEFAULT_PHOTO.shape): PhotoStyle => ({ ...DEFAULT_PHOTO, shape: fallback, ...ps });
 
 /** Rapport largeur / hauteur imposé par la forme (null : la photo remplit l'espace disponible). */
 export function shapeRatio(shape: PhotoShape): number | null {

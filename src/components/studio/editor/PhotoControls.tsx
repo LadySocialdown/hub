@@ -18,7 +18,7 @@ const SHAPES: { id: PhotoShape; label: string }[] = [
  * Réglages d'une photo : forme (carrousel), recadrage en faisant glisser
  * la photo dans son cadre, zoom, et voile pour garder le texte lisible.
  */
-export function PhotoControls({ url, value, onChange, shapes = true, frameRatio = 0.8 }: {
+export function PhotoControls({ url, value, onChange, shapes = true, frameRatio = 0.8, fallbackShape = "arrondi", fullLabel = "La photo devient le fond de la slide, le texte passe par-dessus." }: {
   url: string;
   value?: PhotoStyle;
   onChange: (ps: PhotoStyle) => void;
@@ -26,11 +26,13 @@ export function PhotoControls({ url, value, onChange, shapes = true, frameRatio 
   shapes?: boolean;
   /** Rapport largeur / hauteur du cadre de recadrage quand la forme n'en impose pas. */
   frameRatio?: number;
+  fallbackShape?: PhotoShape;
+  fullLabel?: string;
 }) {
-  const ps = photoStyleOf(value);
+  const ps = photoStyleOf(value, fallbackShape);
   const drag = useRef<{ x: number; y: number; fx: number; fy: number; w: number; h: number } | null>(null);
   const set = (patch: Partial<PhotoStyle>) => onChange({ ...ps, ...patch });
-  const ratio = shapes ? shapeRatio(ps.shape) ?? (ps.shape === "plein" ? 0.8 : frameRatio) : frameRatio;
+  const ratio = shapes ? shapeRatio(ps.shape) ?? (ps.shape === "plein" ? frameRatio : 0.8) : frameRatio;
   const clamp = (v: number) => Math.min(100, Math.max(0, Math.round(v)));
 
   function down(e: React.PointerEvent<HTMLDivElement>) {
@@ -68,7 +70,7 @@ export function PhotoControls({ url, value, onChange, shapes = true, frameRatio 
               </button>
             ))}
           </div>
-          {ps.shape === "plein" && <span className={`text-xs ${muted}`}>La photo devient le fond de la slide, le texte passe par-dessus.</span>}
+          {ps.shape === "plein" && <span className={`text-xs ${muted}`}>{fullLabel}</span>}
         </div>
       )}
 
