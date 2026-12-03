@@ -81,16 +81,16 @@ export function ElementToolbar({
       )}
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-xs font-bold">Taille</span>
-        <button type="button" aria-label="Plus petit" disabled={scale <= (selected === "photo" ? 0.3 : 0.5)} onClick={() => onChange({ scale: Math.max(selected === "photo" ? 0.3 : 0.5, Math.round((scale - 0.1) * 10) / 10) })} className={round}><Minus size={15} aria-hidden="true" /></button>
+        <button type="button" aria-label="Plus petit" disabled={scale <= (selected === "photo" ? 0.2 : 0.5)} onClick={() => onChange({ scale: Math.max(selected === "photo" ? 0.2 : 0.5, Math.round((scale - 0.1) * 10) / 10) })} className={round}><Minus size={15} aria-hidden="true" /></button>
         <span className="min-w-10 text-center text-xs">{Math.round(scale * 100)} %</span>
-        <button type="button" aria-label="Plus grand" disabled={scale >= (selected === "photo" ? 1 : 2.5)} onClick={() => onChange({ scale: Math.min(selected === "photo" ? 1 : 2.5, Math.round((scale + 0.1) * 10) / 10) })} className={round}><Plus size={15} aria-hidden="true" /></button>
+        <button type="button" aria-label="Plus grand" disabled={scale >= (selected === "photo" ? 100 / (el?.w ?? 80) : 2.5)} onClick={() => onChange({ scale: Math.min(selected === "photo" ? 100 / (el?.w ?? 80) : 2.5, Math.round((scale + 0.1) * 10) / 10) })} className={round}><Plus size={15} aria-hidden="true" /></button>
         <button type="button" disabled={!moved} onClick={() => onChange({ x: null, y: null })}
           className="ml-auto inline-flex h-9 items-center gap-1 rounded-full border border-[var(--mocha)]/40 px-2.5 text-xs text-[var(--cacao)] disabled:opacity-40">
           <RotateCcw size={13} aria-hidden="true" />
           Remettre en place
         </button>
       </div>
-      <span className="text-[11px] text-[var(--noir)] opacity-60">{selected === "photo" ? "Glisse la photo sur le visuel pour la déplacer. Pour la recadrer, utilise « Visuel de la slide »." : "Glisse le texte directement sur le visuel pour le déplacer."}</span>
+      <span className="text-[11px] text-[var(--noir)] opacity-60">{selected === "photo" ? "Glisse la photo pour la déplacer, tire un coin pour changer sa taille. Pour la recadrer, utilise « Visuel de la slide »." : "Glisse le texte pour le déplacer, tire un coin pour changer sa taille."}</span>
     </div>
   );
 }

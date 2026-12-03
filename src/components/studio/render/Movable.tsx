@@ -9,9 +9,14 @@ export type EditHandlers = {
   onMove: (k: ElementKey, pos: { x: number; y: number }) => void;
   /** Fige la position actuelle de tous les textes, pour qu'aucun ne bouge quand on en déplace un. */
   onFreeze: (positions: Partial<Record<ElementKey, FrozenPos>>) => void;
+  /** Change la taille d'un élément (poignées aux coins de l'élément sélectionné). */
+  onScale?: (k: ElementKey, scale: number) => void;
 };
 
 export type FrozenPos = { x: number; y: number; w?: number; ratio?: number };
+
+// Coins : [en haut, à gauche, sens d'agrandissement horizontal, curseur].
+const CORNERS = [[true, true, -1, "nwse-resize"], [true, false, 1, "nesw-resize"], [false, true, -1, "nesw-resize"], [false, false, 1, "nwse-resize"]] as const;
 
 const clamp = (v: number) => Math.min(95, Math.max(5, Math.round(v * 10) / 10));
 
@@ -25,7 +30,7 @@ export function elScale(els: Elements | undefined, k: ElementKey) {
  * En édition : un clic le sélectionne, un glisser le déplace.
  */
 export function Movable({
-  k, el, edit, box, flowStyle, freeStyle, children,
+  k, el, edit, box, flowStyle, freeStyle, minScale = 0.5, maxScale = 2.5, children,
 }: {
   k: ElementKey;
   el: ElementStyle | undefined;
@@ -34,6 +39,8 @@ export function Movable({
   flowStyle?: CSSProperties;
   /** Remplace la largeur par défaut (86 %) une fois l'élément posé librement (la photo garde sa taille). */
   freeStyle?: CSSProperties;
+  minScale?: number;
+  maxScale?: number;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -104,10 +111,48 @@ export function Movable({
     drag.current = null;
   }
 
+  // Poignées d'angle : on agrandit ou réduit en tirant (l'élément reste centré sur sa position).
+  const resize = useRef<{ px: number; w0: number; s0: number; side: 1 | -1 } | null>(null);
+  function handleDown(e: React.PointerEvent, side: 1 | -1) {
+    if (!edit?.onScale || !box.current || !ref.current) return;
+    e.stopPropagation();
+    e.preventDefault();
+    resize.current = { px: e.clientX, w0: ref.current.getBoundingClientRect().width, s0: el?.scale ?? 1, side };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  }
+  function handleMove(e: React.PointerEvent) {
+    const r = resize.current;
+    if (!r || !edit?.onScale) return;
+    e.stopPropagation();
+    const w = Math.max(20, r.w0 + 2 * r.side * (e.clientX - r.px));
+    const s = Math.min(maxScale, Math.max(minScale, r.s0 * (w / r.w0)));
+    edit.onScale(k, Math.round(s * 100) / 100);
+  }
+  function handleUp(e: React.PointerEvent) {
+    e.stopPropagation();
+    resize.current = null;
+  }
+  const showHandles = sel && free && !!edit?.onScale;
+
   return (
     <div ref={ref} data-el={k} data-scale={el?.scale ?? 1} style={style} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
       role={edit ? "button" : undefined} aria-label={edit ? "Sélectionner et déplacer cet élément" : undefined} aria-pressed={edit ? sel : undefined}>
       {children}
+      {showHandles &&
+        CORNERS.map(([top, left, side, cursor], i) => (
+          <span
+            key={i}
+            aria-hidden="true"
+            onPointerDown={(e) => handleDown(e, side)}
+            onPointerMove={handleMove}
+            onPointerUp={handleUp}
+            onPointerCancel={handleUp}
+            style={{
+              position: "absolute", width: 14, height: 14, borderRadius: 4, background: "#fff", border: "2px solid #5A3E36", zIndex: 5, cursor, touchAction: "none",
+              top: top ? -7 : undefined, bottom: top ? undefined : -7, left: left ? -7 : undefined, right: left ? undefined : -7,
+            }}
+          />
+        ))}
     </div>
   );
 }

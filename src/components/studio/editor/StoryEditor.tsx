@@ -68,6 +68,7 @@ export function StoryEditor({ pub, settings, objectiveCounts, remainingPlanned, 
   const updEl = (k: ElementKey, patch: Partial<ElementStyle>) =>
     setFrames((a) => a.map((x, j) => (j === i ? { ...x, elements: { ...x.elements, [k]: { ...x.elements?.[k], ...patch } } } : x)));
   const editHandlers = { selected: selEl, onSelect: setSelEl, onMove: (k: ElementKey, pos: { x: number; y: number }) => updEl(k, pos),
+    onScale: (k: ElementKey, scale: number) => updEl(k, { scale }),
     onFreeze: (positions: Partial<Record<ElementKey, { x: number; y: number; w?: number; ratio?: number }>>) =>
       setFrames((a) => a.map((x, j) => {
         if (j !== i) return x;

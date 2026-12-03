@@ -121,7 +121,7 @@ export function SlideView({
         };
         const justify = ph?.align === "left" ? "flex-start" : ph?.align === "right" ? "flex-end" : "center";
         return (
-          <Movable k="photo" el={ph} edit={edit} box={boxRef}
+          <Movable k="photo" el={ph} edit={edit} box={boxRef} minScale={0.2} maxScale={100 / (ph?.w ?? 80)}
             flowStyle={{ flex: 1, minHeight: 110, display: "flex", alignItems: "center", justifyContent: justify }}
             freeStyle={{ width: `${Math.min(100, (ph?.w ?? 80) * scale)}%`, zIndex: 1 }}>
             <div data-frame style={frame}>
