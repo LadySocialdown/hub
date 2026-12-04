@@ -19,5 +19,5 @@ export default async function SeriesRoute() {
   const episodes = upcoming.filter((p) => p.series_id).map((p) => ({ series_id: p.series_id as string, date: p.scheduled_date, title: p.title }));
   const week = settings.week_template && weekCount(settings.week_template) ? settings.week_template : defaultWeek(m.posts_per_week, settings.preferred_time);
   const pubDays = Object.keys(week.days).map(Number);
-  return <SeriesPage pubDays={pubDays} initial={series} pillars={settings.pillars} month={month} monthTotal={monthTotal} episodes={episodes} />;
+  return <SeriesPage today={isoDate(now)} pubDays={pubDays} initial={series} pillars={settings.pillars} month={month} monthTotal={monthTotal} episodes={episodes} />;
 }

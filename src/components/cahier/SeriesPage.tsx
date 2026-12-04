@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Sparkles, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Plus, RefreshCw, Sparkles, Trash2 } from "lucide-react";
 import { card, field, muted } from "@/components/studio/ui";
 import { OBJECTIVES } from "@/lib/cahier/plan";
 import { SERIES_TEMPLATES, seriesDates } from "@/lib/cahier/series";
@@ -14,8 +15,9 @@ import { ChipList, PageIntro, SaveBadge, h2, useDebouncedSave } from "./ui";
 const DAYS = [1, 2, 3, 4, 5, 6, 0];
 type Episode = { series_id: string; date: string; title: string };
 
-function SeriesCard({ s, pillars, episodes, onChange, onDelete, pubDays }: {
+function SeriesCard({ s, pillars, episodes, onChange, onDelete, pubDays, today }: {
   pubDays: number[];
+  today: string;
   s: CahierSeries;
   pillars: StudioPillar[];
   episodes: Episode[];
@@ -143,28 +145,38 @@ function SeriesCard({ s, pillars, episodes, onChange, onDelete, pubDays }: {
         <p className={`m-0 text-[13px] ${muted}`}>Ton cahier de bord pioche dans ces pistes pour écrire chaque épisode.</p>
       </div>
 
-      {episodes.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-bold">Prochains épisodes dans ton calendrier</span>
-          <ul className="m-0 flex list-none flex-col gap-1 p-0">
-            {episodes.map((ep) => {
-              const d = parseDate(ep.date);
-              return (
-                <li key={ep.date + ep.title} className="flex gap-2.5 rounded-xl bg-white px-3 py-2 text-sm">
-                  <span className="flex-none font-bold">{DAY_SHORT[d.getDay()]} {d.getDate()} {MONTH_SHORT[d.getMonth()]}</span>
-                  <span>{ep.title}</span>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
+      {(() => {
+        // Prochaines dates selon le rythme, avec l'épisode du calendrier de la même semaine s'il existe.
+        const weekKey = (iso: string) => { const d = parseDate(iso); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toDateString(); };
+        const [y, m] = today.split("-").map(Number);
+        const months = [0, 1, 2].map((k) => { const d = new Date(y, m - 1 + k, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; });
+        const dates = months.flatMap((mo) => seriesDates(mo, s)).filter((d) => d >= today).slice(0, 4);
+        if (!s.active || !dates.length) return null;
+        return (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[13px] font-bold">Prochains épisodes</span>
+            <ul className="m-0 flex list-none flex-col gap-1 p-0">
+              {dates.map((iso) => {
+                const ep = episodes.find((e) => weekKey(e.date) === weekKey(iso));
+                const d = parseDate(ep?.date ?? iso);
+                return (
+                  <li key={iso} className="flex gap-2.5 rounded-xl bg-white px-3 py-2 text-sm">
+                    <span className="w-[92px] flex-none font-bold">{DAY_SHORT[d.getDay()]} {d.getDate()} {MONTH_SHORT[d.getMonth()]}</span>
+                    {ep ? <span>{ep.title}</span> : <span className={muted}>Pas encore dans ton calendrier</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      })()}
     </article>
   );
 }
 
-export function SeriesPage({ initial, pillars, month, monthTotal, episodes, pubDays }: {
+export function SeriesPage({ initial, pillars, month, monthTotal, episodes, pubDays, today }: {
   pubDays: number[];
+  today: string;
   initial: CahierSeries[];
   pillars: StudioPillar[];
   month: string;
@@ -175,6 +187,26 @@ export function SeriesPage({ initial, pillars, month, monthTotal, episodes, pubD
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
   const monthName = MONTH_NAMES[Number(month.slice(5)) - 1];
+  const router = useRouter();
+  const [syncing, setSyncing] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  async function refresh() {
+    if (!window.confirm(`Tes idées à venir de ${monthName} qui ne sont pas encore créées seront recalculées. Continuer ?`)) return;
+    setSyncing(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/cahier/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ month, replace: true }) });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error);
+      setNotice("Ton calendrier est à jour.");
+      router.refresh();
+    } catch (e) {
+      setError((e as Error).message || "La mise à jour n'a pas abouti.");
+    } finally {
+      setSyncing(false);
+    }
+  }
   const active = list.filter((s) => s.active);
   const reserved = active.reduce((n, s) => n + seriesDates(month, s).length, 0);
 
@@ -221,10 +253,18 @@ export function SeriesPage({ initial, pillars, month, monthTotal, episodes, pubD
             <h2 id="t-series" className={h2}>Mes séries</h2>
             {!list.length && <p className={`m-0 text-sm ${muted}`}>Tu n&apos;as pas encore de série. Pars d&apos;un modèle à droite, ou crée la tienne.</p>}
             {list.map((s) => (
-              <SeriesCard key={s.id} s={s} pillars={pillars} pubDays={pubDays} episodes={episodes.filter((e) => e.series_id === s.id).slice(0, 4)}
+              <SeriesCard key={s.id} s={s} pillars={pillars} pubDays={pubDays} today={today} episodes={episodes.filter((e) => e.series_id === s.id)}
                 onChange={(next) => setList((l) => l.map((x) => (x.id === next.id ? next : x)))} onDelete={() => remove(s)} />
             ))}
-            <p className={`m-0 text-[13px] ${muted}`}>Chaque épisode prend la place d&apos;une de tes publications prévues : ton rythme ne change pas. Les séries s&apos;appliquent quand tu génères ou recalcules tes idées dans ton tableau de bord.</p>
+            <p className={`m-0 text-[13px] ${muted}`}>Chaque épisode prend la place d&apos;une de tes publications prévues : ton rythme ne change pas.</p>
+            <div className="flex flex-wrap items-center gap-3 rounded-[14px] bg-[var(--sable)] p-3.5">
+              <span className="min-w-0 flex-[1_1_260px] text-[13px]">Tu as changé un jour ou un rythme ? Mets ton calendrier à jour : tes idées à venir sont recalculées, ce qui est déjà créé dans le studio ne bouge pas.</span>
+              <button type="button" onClick={refresh} disabled={syncing} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--cacao)] px-4 text-sm font-bold text-[var(--ivoire)] disabled:opacity-60">
+                <RefreshCw size={16} aria-hidden="true" />
+                {syncing ? "Mise à jour… (environ 30 s)" : "Mettre à jour mon calendrier"}
+              </button>
+            </div>
+            {notice && <p role="status" className="m-0 text-[13px] font-bold text-[var(--cacao)]">{notice}</p>}
           </section>
         </div>
 
