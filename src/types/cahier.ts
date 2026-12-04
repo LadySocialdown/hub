@@ -85,6 +85,10 @@ export type CahierSeries = {
   objective: string;
   active: boolean;
   ideas: string[];
+  /** Rythme : chaque semaine, 2 fois par mois ou 1 fois par mois (colonnes absentes = chaque semaine). */
+  frequency?: SeriesFrequency;
+  /** Occurrences du jour dans le mois (1 à 4, -1 = la dernière) pour les rythmes mensuels. */
+  month_weeks?: number[];
   created_at: string;
 };
 
@@ -105,3 +109,5 @@ export type ContentStats = {
   profile_visits?: number | null;
   messages?: number | null;
 };
+
+export type SeriesFrequency = "hebdo" | "bimensuel" | "mensuel";

@@ -1,6 +1,7 @@
 // Calcul du plan du mois : répartition des piliers, créneaux, formats,
 // objectifs de contenu, temps forts, séries et campagnes. Pur et testable :
 // aucune base de données ni IA ici.
+import { seriesOn } from "./series";
 import type { CahierSeries, CampaignItem, MonthObjective, Parcours, TempsFort } from "@/types/cahier";
 import type { StudioFormat, StudioPillar, WeekTemplate } from "@/types/studio";
 
@@ -169,7 +170,7 @@ export function planMonth(opts: {
   for (const s of (opts.series ?? []).filter((x) => x.active)) {
     for (let d = 1; d <= days; d++) {
       const date = new Date(y, m - 1, d);
-      if (date.getDay() !== s.weekday) continue;
+      if (!seriesOn(s, date)) continue;
       const iso = isoDate(date);
       const free = slots.map((x, idx) => ({ x, idx })).filter(({ x }) => x.source === "cahier");
       let pick = free.find(({ x }) => x.date === iso && x.format === s.format) ?? free.find(({ x }) => x.date === iso);

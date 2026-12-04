@@ -20,6 +20,8 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
   if (typeof b.objective === "string" && (OBJECTIVES as readonly string[]).includes(b.objective)) patch.objective = b.objective;
   if (typeof b.active === "boolean") patch.active = b.active;
   if (b.ideas !== undefined) patch.ideas = cleanList(b.ideas, 30, 160);
+  if (b.frequency === "hebdo" || b.frequency === "bimensuel" || b.frequency === "mensuel") patch.frequency = b.frequency;
+  if (Array.isArray(b.month_weeks)) patch.month_weeks = b.month_weeks.map(Number).filter((n) => [1, 2, 3, 4, -1].includes(n)).slice(0, 2);
   const supabase = createServerSupabaseClient();
   const { error } = await supabase.from("cahier_series").update(patch).eq("id", id).eq("user_id", a.userId);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });

@@ -4,8 +4,8 @@ import { useState } from "react";
 import { Plus, Sparkles, Trash2 } from "lucide-react";
 import { card, field, muted } from "@/components/studio/ui";
 import { OBJECTIVES } from "@/lib/cahier/plan";
-import { SERIES_TEMPLATES, weekdayDates } from "@/lib/cahier/series";
-import { DAY_SHORT, FORMAT_LABEL, MONTH_NAMES, MONTH_SHORT, parseDate } from "@/lib/studio/constants";
+import { SERIES_TEMPLATES, seriesDates } from "@/lib/cahier/series";
+import { DAY_NAMES, DAY_SHORT, FORMAT_LABEL, MONTH_NAMES, MONTH_SHORT, parseDate } from "@/lib/studio/constants";
 import { pillarColor } from "@/lib/studio/theme";
 import type { CahierSeries } from "@/types/cahier";
 import type { StudioPillar } from "@/types/studio";
@@ -79,6 +79,37 @@ function SeriesCard({ s, pillars, episodes, onChange, onDelete, pubDays }: {
             </button>
           ))}
         </div>
+        <span className="mt-1.5 text-[13px] font-bold">Rythme</span>
+        <div role="group" aria-label="Rythme de la série" className="flex flex-wrap gap-1.5">
+          {([["hebdo", "Chaque semaine"], ["bimensuel", "2 fois par mois"], ["mensuel", "1 fois par mois"]] as const).map(([v, l]) => {
+            const on = (s.frequency ?? "hebdo") === v;
+            return (
+              <button key={v} type="button" aria-pressed={on} onClick={() => update({ frequency: v, month_weeks: v === "bimensuel" ? [1, 3] : v === "mensuel" ? [1] : [] })}
+                className={`min-h-10 rounded-full px-3.5 text-[13px] font-bold ${on ? "bg-[var(--cacao)] text-[var(--ivoire)]" : "border border-[var(--mocha-light)] bg-white text-[var(--cacao)]"}`}>
+                {l}
+              </button>
+            );
+          })}
+        </div>
+        {s.frequency === "mensuel" && (
+          <label className="flex flex-wrap items-center gap-2 text-[13px]">
+            Le
+            <select value={s.month_weeks?.[0] ?? 1} onChange={(e) => update({ month_weeks: [Number(e.target.value)] })} className={`${field} w-auto bg-white py-1 text-[13px]`}>
+              {[[1, "1er"], [2, "2e"], [3, "3e"], [4, "4e"], [-1, "dernier"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+            {DAY_NAMES[s.weekday].toLowerCase()} du mois
+          </label>
+        )}
+        {s.frequency === "bimensuel" && (
+          <label className="flex flex-wrap items-center gap-2 text-[13px]">
+            Les
+            <select value={(s.month_weeks ?? [1, 3]).join(",")} onChange={(e) => update({ month_weeks: e.target.value.split(",").map(Number) })} className={`${field} w-auto bg-white py-1 text-[13px]`}>
+              <option value="1,3">1er et 3e</option>
+              <option value="2,4">2e et 4e</option>
+            </select>
+            {DAY_NAMES[s.weekday].toLowerCase()}s du mois
+          </label>
+        )}
         {!pubDays.includes(s.weekday) && (
           <p className="m-0 text-[13px] text-[var(--mocha)]">Ce jour n&apos;est pas dans ta semaine type : l&apos;épisode prendra la place de ta publication la plus proche, sans en ajouter une.</p>
         )}
@@ -145,7 +176,7 @@ export function SeriesPage({ initial, pillars, month, monthTotal, episodes, pubD
   const [error, setError] = useState<string | null>(null);
   const monthName = MONTH_NAMES[Number(month.slice(5)) - 1];
   const active = list.filter((s) => s.active);
-  const reserved = active.reduce((n, s) => n + weekdayDates(month, s.weekday).length, 0);
+  const reserved = active.reduce((n, s) => n + seriesDates(month, s).length, 0);
 
   async function create(body: { template?: string; name?: string }) {
     setError(null);
