@@ -6,6 +6,7 @@ import type {
   ReferenceStyle,
   PhotoShape,
   PhotoStyle,
+  ReelClip,
   ReelScene,
   Slide,
   SlideFooter,
@@ -200,7 +201,15 @@ export function cleanScene(raw: Record<string, unknown>, keep?: Partial<ReelScen
   const d = typeof raw.duration === "number" ? raw.duration : keep?.duration ?? 2.5;
   const anims = ["fondu", "glisse", "zoom", "mot"];
   const anim = anims.includes(String(raw.anim)) ? (raw.anim as ReelScene["anim"]) : keep?.anim ?? "fondu";
-  return { ...frame, sticker: "none", duration: Math.min(8, Math.max(1, Math.round(d * 2) / 2)), anim };
+  const v = (keep?.video ?? null) as ReelClip | null;
+  const num = (x: unknown, lo: number, hi: number) => (typeof x === "number" && Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : lo);
+  const video = v && typeof v.id === "string" && v.id
+    ? { id: v.id.slice(0, 64), name: String(v.name ?? "").slice(0, 120), length: num(v.length, 0, 600), start: num(v.start, 0, 600), end: num(v.end, 0, 600), muted: !!v.muted }
+    : null;
+  if (video && video.end <= video.start) video.end = Math.min(video.length, video.start + 3);
+  // Une scène vidéo dure le temps du découpage (jusqu'à 60 secondes).
+  const duration = video ? Math.min(60, Math.max(0.5, Math.round((video.end - video.start) * 10) / 10)) : Math.min(8, Math.max(1, Math.round(d * 2) / 2));
+  return { ...frame, sticker: "none", duration, anim, video, bg: video ? "video" : frame.bg === "video" ? "color" : frame.bg };
 }
 
 export async function generateReel(pub: StudioPublication, settings: StudioSettings) {

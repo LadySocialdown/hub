@@ -1,11 +1,11 @@
 "use client";
 
-import { useRef, type CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { PhotoFill, photoStyleOf, shapeRadius, shapeRatio } from "./Photo";
 import { hasBold, plain, rich, wordCount } from "./RichText";
 import { Movable, elScale, type EditHandlers } from "./Movable";
 import { bodyFont, darkest, photoGradient, readable, storyTones, titleCss, type Look } from "@/lib/studio/look";
-import type { ReelAnim, StoryFrame, StudioStyleId } from "@/types/studio";
+import type { PhotoStyle, ReelAnim, ReelClip, StoryFrame, StudioStyleId } from "@/types/studio";
 
 /**
  * Un visuel de story à la charte. Largeur de référence : 270 px
@@ -23,6 +23,8 @@ export function StoryView({
   layer = "all",
   play,
   words,
+  videoUrl,
+  videoPlay,
 }: {
   frame: StoryFrame;
   index: number;
@@ -39,6 +41,9 @@ export function StoryView({
   play?: { anim: ReelAnim; key: number };
   /** Export « mot à mot » : nombre de mots du texte principal visibles. */
   words?: number;
+  /** Scène vidéo d'un reel : adresse locale du fichier, et lecture en cours. */
+  videoUrl?: string | null;
+  videoPlay?: boolean;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const els = frame.elements;
@@ -46,7 +51,8 @@ export function StoryView({
   const ps = photoStyleOf(frame.photo_style, "plein");
   // Photo posée dans la story (forme choisie) ou en fond (plein cadre).
   const placed = frame.bg === "photo" && !!frame.photo_url && ps.shape !== "plein";
-  const isPhotoBg = (frame.bg === "photo" && !placed) || frame.bg === "gen";
+  const isVideo = frame.bg === "video";
+  const isPhotoBg = (frame.bg === "photo" && !placed) || frame.bg === "gen" || isVideo;
   const hasImg = frame.bg === "photo" && !!frame.photo_url && !placed;
   const exp = variant === "export";
   const textOnly = layer === "text";
@@ -76,12 +82,22 @@ export function StoryView({
   return (
     <div ref={boxRef} style={box} onPointerDown={edit ? () => edit.onSelect(null) : undefined}>
       {play && <style>{REEL_KEYFRAMES}</style>}
+      {isVideo && !textOnly && (
+        <div style={{ position: "absolute", inset: 0, overflow: "hidden", background: "#2B2422" }}>
+          {videoUrl ? (
+            <ClipVideo url={videoUrl} clip={(frame as StoryFrame & { video?: ReelClip | null }).video} play={!!videoPlay} ps={ps} />
+          ) : (
+            !exp && <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, textAlign: "center", color: "#fff", fontSize: 12, opacity: 0.8 }}>Vidéo à réimporter sur cet appareil</span>
+          )}
+          {ps.veil !== 0 && <span aria-hidden="true" style={{ position: "absolute", inset: 0, background: ps.veil < 0 ? `rgba(0,0,0,${-ps.veil / 100})` : `rgba(255,255,255,${ps.veil / 100})` }} />}
+        </div>
+      )}
       {hasImg && !textOnly && (
         <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
           <PhotoFill url={frame.photo_url!} alt="Fond de la story" ps={ps} />
         </div>
       )}
-      {isPhotoBg && !hasImg && !exp && (
+      {isPhotoBg && !isVideo && !hasImg && !exp && (
         <span style={{ position: "absolute", left: 16, right: 16, bottom: exp ? 16 : 56, textAlign: "center", fontSize: 10, lineHeight: 1.35, opacity: 0.6 }}>
           {frame.bg === "gen" ? "Visuel généré : " + (frame.photo_label || frame.title) : "Ta photo : " + (frame.photo_label || "à ajouter")}
         </span>
@@ -133,6 +149,30 @@ export function StoryView({
         </div>
       )}
     </div>
+  );
+}
+
+/** Vidéo d'une scène : arrêtée sur sa première image, ou lue en boucle sur son découpage. */
+function ClipVideo({ url, clip, play, ps }: { url: string; clip?: ReelClip | null; play: boolean; ps: PhotoStyle }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const start = clip?.start ?? 0;
+  const end = clip?.end ?? 0;
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    v.currentTime = start;
+    if (play) {
+      v.muted = !!clip?.muted;
+      v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+    } else v.pause();
+    const onTime = () => { if (end && v.currentTime >= end) v.currentTime = start; };
+    v.addEventListener("timeupdate", onTime);
+    return () => v.removeEventListener("timeupdate", onTime);
+  }, [url, start, end, play, clip?.muted]);
+  const pos = `${ps.fx}% ${ps.fy}%`;
+  return (
+    <video ref={ref} src={url} muted playsInline preload="auto"
+      style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: pos, transform: ps.zoom > 1 ? `scale(${ps.zoom})` : undefined, transformOrigin: pos }} />
   );
 }
 

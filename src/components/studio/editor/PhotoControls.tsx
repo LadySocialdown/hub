@@ -18,7 +18,9 @@ const SHAPES: { id: PhotoShape; label: string }[] = [
  * Réglages d'une photo : forme (carrousel), recadrage en faisant glisser
  * la photo dans son cadre, zoom, et voile pour garder le texte lisible.
  */
-export function PhotoControls({ url, value, onChange, shapes = true, frameRatio = 0.8, fallbackShape = "arrondi", fullLabel = "La photo devient le fond de la slide, le texte passe par-dessus." }: {
+export function PhotoControls({ url, value, onChange, shapes = true, frameRatio = 0.8, fallbackShape = "arrondi", fullLabel = "La photo devient le fond de la slide, le texte passe par-dessus.", video = false }: {
+  /** Recadrage d'une vidéo (aperçu animé au lieu d'une image). */
+  video?: boolean;
   url: string;
   value?: PhotoStyle;
   onChange: (ps: PhotoStyle) => void;
@@ -90,9 +92,14 @@ export function PhotoControls({ url, value, onChange, shapes = true, frameRatio 
           className="relative mx-auto w-[180px] cursor-grab touch-none select-none overflow-hidden bg-[var(--ivoire)] outline-offset-2 active:cursor-grabbing"
           style={{ aspectRatio: ratio, borderRadius: shapes ? shapeRadius(ps.shape === "plein" ? "droit" : ps.shape, 10) : 10 }}
         >
-          <PhotoFill url={url} alt="" ps={{ ...ps, veil: 0 }} />
+          {video ? (
+            <video src={url} muted playsInline autoPlay loop className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+              style={{ objectPosition: `${ps.fx}% ${ps.fy}%`, transform: ps.zoom > 1 ? `scale(${ps.zoom})` : undefined, transformOrigin: `${ps.fx}% ${ps.fy}%` }} />
+          ) : (
+            <PhotoFill url={url} alt="" ps={{ ...ps, veil: 0 }} />
+          )}
         </div>
-        <span className={`text-center text-xs ${muted}`}>Fais glisser la photo pour choisir ce qui est visible.</span>
+        <span className={`text-center text-xs ${muted}`}>Fais glisser {video ? "la vidéo" : "la photo"} pour choisir ce qui est visible.</span>
         <div className="flex items-center gap-2">
           <label htmlFor="ph-zoom" className="w-14 text-[13px] font-bold">Zoom</label>
           <input id="ph-zoom" type="range" min={1} max={3} step={0.05} value={ps.zoom} onChange={(e) => set({ zoom: Number(e.target.value) })} className="min-h-8 flex-1 accent-[var(--cacao)]" />

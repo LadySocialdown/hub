@@ -7,7 +7,7 @@ export type StudioStyleId = "doux" | "edito" | "magazine" | "minimal" | "ref";
 export type SlideLayout = "cover" | "photo" | "text" | "list" | "quote" | "cta";
 export type SlideTone = "dark" | "light" | "pink";
 export type StickerKind = "none" | "poll" | "question" | "quiz" | "countdown" | "link";
-export type FrameBg = "photo" | "color" | "gen";
+export type FrameBg = "photo" | "color" | "gen" | "video";
 
 /** Réglages d'un élément de texte posé sur le visuel : position (en % du visuel), couleur, taille. */
 export type ElementStyle = {
@@ -121,7 +121,9 @@ export const DEFAULT_FOOTER: SlideFooter = { handle: true, mark: "numero" };
 
 /** Reel animé (sans tournage) : une suite de scènes en 9:16, chacune avec sa durée et son animation. */
 export type ReelAnim = "fondu" | "glisse" | "zoom" | "mot";
-export type ReelScene = StoryFrame & { duration: number; anim: ReelAnim };
+/** Vidéo d'une scène : le fichier reste sur l'appareil de l'élève (id dans le stockage du navigateur), on garde le découpage. */
+export type ReelClip = { id: string; name: string; start: number; end: number; length: number; muted?: boolean };
+export type ReelScene = StoryFrame & { duration: number; anim: ReelAnim; video?: ReelClip | null };
 
 export type PublicationContent = {
   slides?: Slide[];

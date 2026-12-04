@@ -1,8 +1,11 @@
 "use client";
 
 import { toPng } from "html-to-image";
-import { BufferTarget, CanvasSource, Mp4OutputFormat, Output, QUALITY_HIGH, canEncodeVideo } from "mediabunny";
-import type { ReelAnim } from "@/types/studio";
+import {
+  ALL_FORMATS, AudioBufferSink, AudioBufferSource, BlobSource, BufferTarget, CanvasSink, CanvasSource, Input, Mp4OutputFormat, Output,
+  QUALITY_HIGH, QUALITY_MEDIUM, canEncodeAudio, canEncodeVideo,
+} from "mediabunny";
+import type { PhotoStyle, ReelAnim } from "@/types/studio";
 
 /**
  * Création de la vidéo du reel dans le navigateur (aucun envoi, aucun coût) :
@@ -18,7 +21,11 @@ export type SceneLayers = {
   anim: ReelAnim;
   /** Lent zoom sur une photo de fond (effet « Ken Burns »). */
   kenBurns: boolean;
+  /** Scène vidéo : le fichier, son découpage, son cadrage et son son. */
+  video?: { file: Blob; start: number; end: number; muted: boolean; ps: PhotoStyle } | null;
 };
+
+export type ReelResult = { blob: Blob; sound: "ok" | "none" | "unsupported" };
 
 const W = 1080;
 const H = 1920;
@@ -44,7 +51,7 @@ export async function canMakeVideo() {
   }
 }
 
-export async function renderReel(scenes: SceneLayers[], onProgress: (p: number) => void): Promise<Blob> {
+export async function renderReel(scenes: SceneLayers[], onProgress: (p: number) => void): Promise<ReelResult> {
   if (!(await canMakeVideo())) {
     throw new Error("Ton navigateur ne peut pas créer la vidéo. Ouvre le studio dans Chrome, Edge ou Safari à jour.");
   }
@@ -56,7 +63,7 @@ export async function renderReel(scenes: SceneLayers[], onProgress: (p: number) 
   let done = 0;
   const step = () => onProgress((++done / totalCaptures) * 0.3);
   for (const s of scenes) {
-    const bg = await capture(s.bg); step();
+    const bg = s.video ? new Image() : await capture(s.bg); step();
     const text = await capture(s.text); step();
     const words: HTMLImageElement[] = [];
     for (const w of s.words) { words.push(await capture(w)); step(); }
@@ -72,7 +79,26 @@ export async function renderReel(scenes: SceneLayers[], onProgress: (p: number) 
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target: new BufferTarget() });
   const source = new CanvasSource(canvas, { codec: "avc", bitrate: QUALITY_HIGH });
   output.addVideoTrack(source, { frameRate: FPS });
+  // Son d'origine des vidéos (AAC, le format d'Instagram), s'il y en a et si le navigateur sait l'encoder.
+  const wantsSound = scenes.some((s) => s.video && !s.video.muted);
+  let soundOk = false;
+  if (wantsSound) {
+    soundOk = await canEncodeAudio("aac").catch(() => false);
+    if (!soundOk) {
+      // Certains navigateurs (Chrome sous Windows ou Linux, Firefox) n'ont pas d'encodeur AAC : on charge le nôtre.
+      try {
+        const { registerAacEncoder } = await import("@mediabunny/aac-encoder");
+        registerAacEncoder();
+        soundOk = await canEncodeAudio("aac");
+      } catch {
+        soundOk = false;
+      }
+    }
+  }
+  const audio = soundOk ? new AudioBufferSource({ codec: "aac", bitrate: QUALITY_MEDIUM }) : null;
+  if (audio) output.addAudioTrack(audio);
   await output.start();
+  const inputs: (Input | null)[] = scenes.map((s) => (s.video ? new Input({ source: new BlobSource(s.video.file), formats: ALL_FORMATS }) : null));
 
   const totalFrames = scenes.reduce((a, s) => a + Math.round(s.duration * FPS), 0);
   let frame = 0;
@@ -81,14 +107,33 @@ export async function renderReel(scenes: SceneLayers[], onProgress: (p: number) 
     const s = scenes[i];
     const L = layers[i];
     const count = Math.round(s.duration * FPS);
+    // Images de la vidéo, une par image de sortie.
+    let frames: AsyncGenerator<{ canvas: HTMLCanvasElement | OffscreenCanvas } | null> | null = null;
+    if (s.video && inputs[i]) {
+      const track = await inputs[i]!.getPrimaryVideoTrack();
+      if (!track || !(await track.canDecode())) throw new Error("Une de tes vidéos ne peut pas être lue par ce navigateur. Essaie avec Chrome ou Safari, ou une vidéo filmée en mode « Le plus compatible ».");
+      const sink = new CanvasSink(track, { poolSize: 2 });
+      const v = s.video;
+      frames = sink.canvasesAtTimestamps(Array.from({ length: count }, (_, f) => v.start + f / FPS));
+    }
     for (let f = 0; f < count; f++) {
       const t = f / FPS;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.globalAlpha = 1;
       ctx.clearRect(0, 0, W, H);
-      // Fond (avec un lent zoom si c'est une photo).
-      const z = s.kenBurns ? 1 + 0.05 * (t / s.duration) : 1;
-      ctx.drawImage(L.bg, (W - W * z) / 2, (H - H * z) / 2, W * z, H * z);
+      if (frames && s.video) {
+        const next = await frames.next();
+        const c = next.value?.canvas;
+        if (c) drawCover(ctx, c, c.width, c.height, s.video.ps);
+        if (s.video.ps.veil) {
+          ctx.fillStyle = s.video.ps.veil < 0 ? `rgba(0,0,0,${-s.video.ps.veil / 100})` : `rgba(255,255,255,${s.video.ps.veil / 100})`;
+          ctx.fillRect(0, 0, W, H);
+        }
+      } else {
+        // Fond (avec un lent zoom si c'est une photo).
+        const z = s.kenBurns ? 1 + 0.05 * (t / s.duration) : 1;
+        ctx.drawImage(L.bg, (W - W * z) / 2, (H - H * z) / 2, W * z, H * z);
+      }
       // Textes animés.
       if (s.anim === "mot" && L.words.length) {
         const k = Math.min(L.words.length, Math.floor(t / WORD_STEP) + 1);
@@ -106,12 +151,46 @@ export async function renderReel(scenes: SceneLayers[], onProgress: (p: number) 
       await source.add(t0 + t, 1 / FPS);
       onProgress(0.3 + (++frame / totalFrames) * 0.7);
     }
+    if (frames) await frames.return(undefined);
     t0 += count / FPS;
   }
+
+  if (audio) {
+    const mix = new OfflineAudioContext(2, Math.max(1, Math.ceil(t0 * 48000)), 48000);
+    let at = 0;
+    for (let i = 0; i < scenes.length; i++) {
+      const s = scenes[i];
+      const dur = Math.round(s.duration * FPS) / FPS;
+      const track = s.video && !s.video.muted ? await inputs[i]!.getPrimaryAudioTrack() : null;
+      if (track && (await track.canDecode())) {
+        const v = s.video!;
+        for await (const w of new AudioBufferSink(track).buffers(v.start, v.end)) {
+          const src = mix.createBufferSource();
+          src.buffer = w.buffer;
+          src.connect(mix.destination);
+          const when = at + (w.timestamp - v.start);
+          if (when < at) src.start(at, at - when);
+          else src.start(when);
+          src.stop(at + dur);
+        }
+      }
+      at += dur;
+    }
+    await audio.add(await mix.startRendering());
+  }
   await output.finalize();
+  inputs.forEach((x) => x?.dispose?.());
   const buffer = output.target.buffer;
   if (!buffer) throw new Error("La vidéo n'a pas pu être finalisée.");
-  return new Blob([buffer], { type: "video/mp4" });
+  return { blob: new Blob([buffer], { type: "video/mp4" }), sound: audio ? "ok" : wantsSound ? "unsupported" : "none" };
+}
+
+/** Dessine une image de vidéo en remplissant le cadre, avec le cadrage choisi (point visible et zoom). */
+function drawCover(ctx: CanvasRenderingContext2D, src: CanvasImageSource, w: number, h: number, ps: PhotoStyle) {
+  const scale = Math.max(W / w, H / h) * Math.max(1, ps.zoom);
+  const dw = w * scale;
+  const dh = h * scale;
+  ctx.drawImage(src, (W - dw) * (ps.fx / 100), (H - dh) * (ps.fy / 100), dw, dh);
 }
 
 export function downloadBlob(blob: Blob, name: string) {

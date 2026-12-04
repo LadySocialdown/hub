@@ -2,11 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Music, Pause, Play, RotateCcw } from "lucide-react";
+import { Film, Music, Pause, Play, RotateCcw } from "lucide-react";
 import { MAX_SCENES, REEL_ANIMS, STYLES } from "@/lib/studio/constants";
 import { styleSwatch, titleCss, type Look } from "@/lib/studio/look";
 import { STRIP_BG, STRIP_FG } from "@/lib/studio/theme";
-import type { ElementKey, ElementStyle, ReelScene, StudioStyleId } from "@/types/studio";
+import { DEFAULT_PHOTO, type ElementKey, type ElementStyle, type ReelScene, type StudioStyleId } from "@/types/studio";
 import { CreditsDialog } from "../CreditsDialog";
 import { FontLoader } from "../FontLoader";
 import { wordCount } from "../render/RichText";
@@ -23,6 +23,7 @@ import { ElementToolbar } from "./ElementToolbar";
 import { PhotoControls } from "./PhotoControls";
 import { RichField } from "./RichField";
 import { canMakeVideo, downloadBlob, renderReel, type SceneLayers } from "./exportReel";
+import { loadClip, saveClip, videoLength } from "./clipStore";
 import { slugify } from "./exportImages";
 
 const panel = `${card} flex flex-col p-5`;
@@ -57,6 +58,9 @@ export function ReelEditor({ pub, settings, objectiveCounts, remainingPlanned, i
   // Aperçu animé : scène en cours de lecture (null = édition), et clé pour relancer l'animation.
   const [playing, setPlaying] = useState<{ index: number; key: number; all: boolean } | null>(null);
   const gen = useGenerate();
+  // Vidéos des scènes, lues depuis le stockage de l'appareil.
+  const [clips, setClips] = useState<Record<string, { blob: Blob; url: string }>>({});
+  const [notice, setNotice] = useState<string | null>(null);
   const layerRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const look: Look = settings;
@@ -71,6 +75,50 @@ export function ReelEditor({ pub, settings, objectiveCounts, remainingPlanned, i
   useEffect(() => {
     canMakeVideo().then(setVideoOk);
   }, []);
+
+  const clipIds = scenes.map((x) => x.video?.id).filter(Boolean).join(",");
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const add: Record<string, { blob: Blob; url: string }> = {};
+      for (const id of clipIds.split(",").filter(Boolean)) {
+        if (clips[id]) continue;
+        const blob = await loadClip(id);
+        if (blob) add[id] = { blob, url: URL.createObjectURL(blob) };
+      }
+      if (alive && Object.keys(add).length) setClips((c) => ({ ...c, ...add }));
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on ne recharge que les vidéos nouvelles
+  }, [clipIds]);
+
+  async function importClips(files: File[], replaceCurrent: boolean) {
+    setError(null);
+    const made: ReelScene[] = [];
+    for (const file of files) {
+      if (!file.type.startsWith("video/")) continue;
+      try {
+        const id = await saveClip(file);
+        const url = URL.createObjectURL(file);
+        const length = await videoLength(url);
+        setClips((c) => ({ ...c, [id]: { blob: file, url } }));
+        const end = Math.min(length, 15);
+        made.push({ ...NEW_SCENE, title: "", sub: "", bg: "video", duration: Math.round(end * 10) / 10, anim: "fondu",
+          photo_style: { ...DEFAULT_PHOTO, shape: "plein" }, video: { id, name: file.name, start: 0, end, length, muted: false } });
+      } catch (err) {
+        setError((err as Error).message || "Cette vidéo n'a pas pu être ajoutée.");
+      }
+    }
+    if (!made.length) return;
+    if (replaceCurrent) {
+      const first = made[0];
+      setScenes((a) => a.map((x, k) => (k === i ? { ...x, bg: "video", video: first.video, duration: first.duration, photo_style: first.photo_style, photo_url: null } : x)));
+      if (made.length > 1) setScenes((a) => { const b = a.slice(); b.splice(i + 1, 0, ...made.slice(1)); return b.slice(0, MAX_SCENES); });
+    } else {
+      setScenes((a) => { const b = a.slice(); b.splice(i + 1, 0, ...made); return b.slice(0, MAX_SCENES); });
+      setSel(i + 1);
+    }
+  }
 
   // Enchaîne les scènes pendant la lecture.
   useEffect(() => {
@@ -130,7 +178,7 @@ export function ReelEditor({ pub, settings, objectiveCounts, remainingPlanned, i
     setError(null);
     try {
       const { url } = await uploadFile(file, "photo");
-      upd({ bg: "photo", photo_url: url, photo_label: file.name });
+      upd({ bg: "photo", video: null, photo_url: url, photo_label: file.name });
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -145,6 +193,8 @@ export function ReelEditor({ pub, settings, objectiveCounts, remainingPlanned, i
     setError(null);
     setProgress(0);
     try {
+      const missing = scenes.findIndex((s) => s.video && !clips[s.video.id]);
+      if (missing >= 0) throw new Error(`La vidéo de la scène ${missing + 1} n'est pas sur cet appareil : réimporte-la avant de créer la vidéo.`);
       const layers: SceneLayers[] = scenes.map((s, k) => ({
         bg: layerRefs.current[`${k}-bg`]!,
         text: layerRefs.current[`${k}-text`]!,
@@ -152,8 +202,10 @@ export function ReelEditor({ pub, settings, objectiveCounts, remainingPlanned, i
         duration: s.duration,
         anim: s.anim,
         kenBurns: s.bg === "photo" && !!s.photo_url && (s.photo_style?.shape ?? "plein") === "plein",
+        video: s.video ? { file: clips[s.video.id].blob, start: s.video.start, end: s.video.end, muted: !!s.video.muted, ps: { ...DEFAULT_PHOTO, shape: "plein", ...s.photo_style } } : null,
       }));
-      const blob = await renderReel(layers, setProgress);
+      const { blob, sound } = await renderReel(layers, setProgress);
+      setNotice(sound === "unsupported" ? "Ta vidéo est créée sans le son de tes vidéos : ce navigateur ne sait pas l'encoder. Utilise Chrome ou Safari à jour pour le garder." : null);
       const res = await fetch(`/api/studio/publications/${pub.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -210,7 +262,8 @@ export function ReelEditor({ pub, settings, objectiveCounts, remainingPlanned, i
   const shownIndex = playing ? playing.index : i;
   const view = (
     <StoryView frame={shown} index={shownIndex} total={n} style={style} look={look} kind="reel"
-      edit={playing ? undefined : editHandlers} play={playing ? { anim: shown.anim, key: playing.key } : undefined} />
+      edit={playing ? undefined : editHandlers} play={playing ? { anim: shown.anim, key: playing.key } : undefined}
+      videoUrl={shown.video ? clips[shown.video.id]?.url ?? null : null} videoPlay={!!playing} />
   );
 
   const playBar = (
@@ -262,6 +315,29 @@ export function ReelEditor({ pub, settings, objectiveCounts, remainingPlanned, i
           ))}
         </div>
       </div>
+      {f.video ? (
+        <div className="flex flex-col gap-1.5">
+          <span className={lbl}>Découpage de la vidéo · {fmtS(f.duration)}</span>
+          {(["start", "end"] as const).map((k) => { const vid = f.video!; return (
+            <div key={k} className="flex items-center gap-2">
+              <label htmlFor={`rl-${k}`} className="w-14 text-[13px]">{k === "start" ? "Début" : "Fin"}</label>
+              <input id={`rl-${k}`} type="range" min={0} max={vid.length} step={0.1} value={vid[k]}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  const clip = { ...vid, [k]: v };
+                  if (clip.end - clip.start < 0.5) return;
+                  upd({ video: clip, duration: Math.round((clip.end - clip.start) * 10) / 10 });
+                }}
+                className="min-h-8 flex-1 accent-[var(--cacao)]" />
+              <span className="w-12 text-right text-xs font-bold">{fmtS(Math.round(vid[k] * 10) / 10)}</span>
+            </div>
+          ); })}
+          <label className="flex min-h-9 items-center gap-2 text-[13px]">
+            <input type="checkbox" checked={!f.video.muted} onChange={(e) => upd({ video: { ...f.video!, muted: !e.target.checked } })} className="h-4 w-4 accent-[var(--cacao)]" />
+            Garder le son de cette vidéo
+          </label>
+        </div>
+      ) : (
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-2">
           <label htmlFor="rl-dur" className={`${lbl} w-14`}>Durée</label>
@@ -270,6 +346,7 @@ export function ReelEditor({ pub, settings, objectiveCounts, remainingPlanned, i
         </div>
         <span className={`text-xs ${muted}`}>Compte environ 1 seconde pour 3 mots. L&apos;accroche doit tenir en 2 secondes.</span>
       </div>
+      )}
       <p className={`m-0 mt-auto text-xs ${muted}`}>Sélectionne des mots puis clique sur <b>G</b> (gras) ou <i>I</i> (italique).</p>
     </div>
   );
@@ -288,6 +365,12 @@ export function ReelEditor({ pub, settings, objectiveCounts, remainingPlanned, i
         {scenes.map((x, k) => (
           <StoryThumb key={k} frame={x} n={k + 1} style={style} look={look} on={k === i} onClick={() => { setSel(k); setSelEl(null); setPlaying(null); }} stickerName={fmtS(x.duration)} />
         ))}
+        <label className={`flex aspect-[9/16] w-16 flex-none cursor-pointer flex-col items-center justify-center gap-1 rounded-[10px] text-center text-[11px] ${n >= MAX_SCENES ? "pointer-events-none opacity-40" : ""}`}
+          style={{ border: "1.5px dashed rgba(241,230,222,0.5)", color: STRIP_FG }}>
+          <Film size={16} aria-hidden="true" />
+          + Mes vidéos
+          <input type="file" accept="video/*" multiple className="sr-only" onChange={(e) => { importClips(Array.from(e.target.files ?? []), false); e.target.value = ""; }} />
+        </label>
         <button type="button" disabled={n >= MAX_SCENES}
           onClick={() => { const a = scenes.slice(); a.splice(i + 1, 0, { ...NEW_SCENE }); setAll(a, i + 1); }}
           className="aspect-[9/16] w-16 flex-none rounded-[10px] bg-transparent text-xs disabled:opacity-40"
@@ -324,10 +407,22 @@ export function ReelEditor({ pub, settings, objectiveCounts, remainingPlanned, i
   const bgPanel = (
     <div className={`${panel} gap-2.5`}>
       <h2 className={h2}>2. Fond de la scène {i + 1}</h2>
-      <label htmlFor="rl-photo" className="flex min-h-11 cursor-pointer items-center justify-center rounded-full bg-[var(--cacao)] text-sm font-bold text-[var(--ivoire)]">Ajouter ma photo</label>
-      <input id="rl-photo" type="file" accept="image/*" onChange={onPhoto} className="text-xs" />
       <div className="flex gap-2">
-        <button type="button" onClick={() => upd({ bg: "color", photo_url: null, bg_color: null, tone: f.tone === "dark" ? "pink" : f.tone === "pink" ? "light" : "dark" })}
+        <label htmlFor="rl-video" className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[var(--cacao)] text-sm font-bold text-[var(--ivoire)]">
+          <Film size={16} aria-hidden="true" /> Ma vidéo
+        </label>
+        <label htmlFor="rl-photo" className="flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-full border border-[var(--cacao)] text-sm font-bold text-[var(--cacao)]">Ma photo</label>
+      </div>
+      <input id="rl-video" type="file" accept="video/*" multiple className="sr-only" onChange={(e) => { importClips(Array.from(e.target.files ?? []), true); e.target.value = ""; }} />
+      <input id="rl-photo" type="file" accept="image/*" onChange={onPhoto} className="sr-only" />
+      <span className={`text-xs ${muted}`}>Tes vidéos restent sur cet appareil : elles ne sont pas envoyées en ligne. Sur un autre appareil, il faudra les réimporter.</span>
+      {f.bg === "video" && f.video && (
+        clips[f.video.id]
+          ? <PhotoControls url={clips[f.video.id].url} video value={f.photo_style ?? { ...DEFAULT_PHOTO, shape: "plein" }} onChange={(ps) => upd({ photo_style: ps })} shapes={false} frameRatio={9 / 16} />
+          : <p role="alert" className="m-0 text-[13px] text-[var(--cacao)]">La vidéo « {f.video.name} » n&apos;est pas sur cet appareil : clique sur « Ma vidéo » pour la réimporter.</p>
+      )}
+      <div className="flex gap-2">
+        <button type="button" onClick={() => upd({ bg: "color", video: null, photo_url: null, bg_color: null, tone: f.tone === "dark" ? "pink" : f.tone === "pink" ? "light" : "dark" })}
           className="min-h-11 flex-1 rounded-full border border-[var(--cacao)] bg-transparent text-[13px] text-[var(--cacao)]">Couleur de ma charte</button>
         <button type="button" disabled={!imageGeneration} aria-label={imageGeneration ? undefined : "Générer un visuel : bientôt disponible"}
           className="min-h-11 flex-1 rounded-full border border-[var(--mocha)]/40 bg-transparent text-[13px] text-[var(--cacao)] disabled:cursor-not-allowed disabled:opacity-50">
@@ -339,7 +434,7 @@ export function ReelEditor({ pub, settings, objectiveCounts, remainingPlanned, i
           fullLabel="La photo remplit toute la scène, avec un lent zoom dans la vidéo. Choisis une autre forme pour la poser dans la scène, la déplacer et changer sa taille." />
       )}
       <div className="mt-2 flex flex-col gap-3 border-t border-[var(--mocha-light)] pt-3">
-        <ColorRow id="r-bg" label="Couleur de fond" value={f.bg_color} onChange={(v) => upd({ bg_color: v, bg: "color", photo_url: v ? null : f.photo_url })} look={look} />
+        <ColorRow id="r-bg" label="Couleur de fond" value={f.bg_color} onChange={(v) => upd({ bg_color: v, bg: "color", video: v ? null : f.video, photo_url: v ? null : f.photo_url })} look={look} />
         <ColorRow id="r-fg" label="Couleur du texte" value={f.text_color} onChange={(v) => upd({ text_color: v })} look={look} />
       </div>
     </div>
@@ -358,7 +453,7 @@ export function ReelEditor({ pub, settings, objectiveCounts, remainingPlanned, i
   const musicNote = (
     <div role="note" className="flex items-start gap-2 rounded-xl border border-[var(--mocha-light)] bg-white px-3 py-2 text-xs text-[var(--noir)]">
       <Music size={15} className="mt-px flex-none text-[var(--mocha)]" aria-hidden="true" />
-      <span><strong>Pense à la musique :</strong> la vidéo sort sans son. Ajoute un son tendance dans Instagram au moment de publier, pour profiter de sa portée (et rester dans les règles des droits d&apos;auteur).</span>
+      <span><strong>Pense à la musique :</strong> la vidéo garde seulement le son de tes vidéos (si tu l&apos;as gardé). Ajoute un son tendance dans Instagram au moment de publier, pour profiter de sa portée (et rester dans les règles des droits d&apos;auteur).</span>
     </div>
   );
 
@@ -371,6 +466,7 @@ export function ReelEditor({ pub, settings, objectiveCounts, remainingPlanned, i
       )}
       {!videoOk && <p role="alert" className="m-0 text-center text-sm text-[var(--cacao)]">Ce navigateur ne sait pas créer de vidéo. Ouvre le studio dans Chrome, Edge ou Safari à jour.</p>}
       {error && <p role="alert" className="m-0 text-center text-sm text-[var(--cacao)]">{error}</p>}
+      {notice && <p role="status" className="m-0 text-center text-sm text-[var(--cacao)]">{notice}</p>}
       <button type="button" onClick={makeVideo} disabled={progress != null || !videoOk}
         className="min-h-[52px] rounded-full border-none bg-[var(--cacao)] text-[15px] font-bold text-[var(--ivoire)] disabled:opacity-60">
         {progress != null ? `Création de la vidéo… ${Math.round(progress * 100)} %` : done ? "Recréer la vidéo et télécharger" : "Créer la vidéo et télécharger"}
