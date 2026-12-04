@@ -5,11 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarRange, FileDown, RefreshCw, Settings, Sparkles, Wand2 } from "lucide-react";
 import { card, muted } from "@/components/studio/ui";
-import { monthRatios, parcoursOf, pillarCounts, planMonth } from "@/lib/cahier/plan";
+import { defaultWeek, monthRatios, parcoursOf, pillarCounts, planMonth, weekCount } from "@/lib/cahier/plan";
 import { balanceScore } from "@/lib/cahier/score";
 import { MONTH_NAMES } from "@/lib/studio/constants";
 import type { CahierIdea, CahierMonth, CahierStrategy, MonthObjective, TempsFort } from "@/types/cahier";
-import type { CreditBalance, StudioPublication, StudioSettings } from "@/types/studio";
+import type { CreditBalance, StudioPublication, StudioSettings, WeekTemplate } from "@/types/studio";
 import { PageIntro, SaveBadge, h2, useDebouncedSave } from "../ui";
 import { DetailSheet } from "./DetailSheet";
 import { IdeaReserve } from "./IdeaReserve";
@@ -48,15 +48,17 @@ export function CahierDashboard({ month, today, nextMonth, settings, initialMont
   const [notice, setNotice] = useState<string | null>(null);
   const [draftPillar, setDraftPillar] = useState("");
   const { state, save } = useDebouncedSave("/api/cahier/month");
+  const [week, setWeek] = useState<WeekTemplate>(settings.week_template && weekCount(settings.week_template) ? settings.week_template : defaultWeek(settings.posts_per_week, settings.preferred_time));
+  const weekSave = useDebouncedSave("/api/cahier/week");
 
   const [y, m] = month.split("-").map(Number);
   const monthName = MONTH_NAMES[m - 1];
   const planned = useMemo(
-    () => planMonth({ month, objective: mo.objective, postsPerWeek: mo.posts_per_week, pillars: settings.pillars, tempsForts: mo.temps_forts, customRatios: mo.pillar_ratios }).length,
-    [month, mo.objective, mo.posts_per_week, mo.temps_forts, mo.pillar_ratios, settings.pillars],
+    () => planMonth({ month, objective: mo.objective, postsPerWeek: mo.posts_per_week, pillars: settings.pillars, tempsForts: mo.temps_forts, customRatios: mo.pillar_ratios, week }).length,
+    [month, mo.objective, mo.posts_per_week, mo.temps_forts, mo.pillar_ratios, settings.pillars, week],
   );
   const items = pubs.map((p) => ({ ...p, problem: p.problem ?? "", key_message: p.key_message ?? "" }));
-  const score = balanceScore({ items, pillars: settings.pillars, objective: mo.objective, postsPerWeek: mo.posts_per_week, persona: strategy?.persona, messages: strategy?.messages, customRatios: mo.pillar_ratios });
+  const score = balanceScore({ items, pillars: settings.pillars, objective: mo.objective, postsPerWeek: weekCount(week), persona: strategy?.persona, messages: strategy?.messages, customRatios: mo.pillar_ratios });
   const targets = monthRatios(mo.objective, settings.pillars, mo.pillar_ratios).map(Math.round);
   const counts = pillarCounts(pubs, settings.pillars);
   const objectives: Record<string, number> = {};
@@ -228,7 +230,7 @@ export function CahierDashboard({ month, today, nextMonth, settings, initialMont
           </Link>
         )}
         <Link href="/dashboard/cahier/revue" className="min-h-10 rounded-full border border-[var(--mocha)]/40 px-4 py-2 text-[var(--cacao)]">Faire ma revue du mois</Link>
-        <SaveBadge state={state} />
+        <SaveBadge state={weekSave.state === "idle" ? state : weekSave.state} />
       </nav>
       {error && <p role="alert" className="m-0 rounded-xl bg-[#8E4E45] px-4 py-3 text-sm text-[var(--ivoire)]">{error}</p>}
       {notice && <p role="status" className="m-0 rounded-xl bg-[var(--sable)] px-4 py-3 text-sm text-[var(--cacao)]">{notice}</p>}
@@ -246,7 +248,8 @@ export function CahierDashboard({ month, today, nextMonth, settings, initialMont
 
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="flex flex-col gap-5">
-          <MonthSettingsCard objective={mo.objective} postsPerWeek={mo.posts_per_week} tempsForts={mo.temps_forts} monthly={planned} month={month} onChange={updateMonth} />
+          <MonthSettingsCard objective={mo.objective} tempsForts={mo.temps_forts} monthly={planned} month={month} onChange={updateMonth}
+            week={week} onWeek={(w) => { setWeek(w); weekSave.save({ week: w }); }} />
           <section aria-labelledby="t-credits" className={`${card} flex flex-col gap-2 p-6`}>
             <h2 id="t-credits" className={`${h2} text-[26px]`}>Tes crédits</h2>
             <p className="m-0 text-sm"><b>{balance.total}</b> crédit{balance.total > 1 ? "s" : ""} disponible{balance.total > 1 ? "s" : ""}, dont {balance.monthly} de ton abonnement.</p>
@@ -286,7 +289,7 @@ export function CahierDashboard({ month, today, nextMonth, settings, initialMont
               <RefreshCw size={16} aria-hidden="true" />
               {busy === "generate" ? "Écriture des idées…" : "Recalculer les idées à venir"}
             </button>
-            <span className={`text-[13px] ${muted}`}>À faire après avoir changé ton objectif ou ton rythme. Les contenus déjà créés ne bougent pas.</span>
+            <span className={`text-[13px] ${muted}`}>À faire après avoir changé ton objectif ou ta semaine type. Les contenus déjà créés ne bougent pas.</span>
           </div>
         )
       )}

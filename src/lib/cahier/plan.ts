@@ -2,7 +2,7 @@
 // objectifs de contenu, temps forts, séries et campagnes. Pur et testable :
 // aucune base de données ni IA ici.
 import type { CahierSeries, CampaignItem, MonthObjective, Parcours, TempsFort } from "@/types/cahier";
-import type { StudioFormat, StudioPillar } from "@/types/studio";
+import type { StudioFormat, StudioPillar, WeekTemplate } from "@/types/studio";
 
 export const OBJECTIVE_PRESETS: Record<MonthObjective, { label: string; hint: string }> = {
   visibilite: { label: "Visibilité", hint: "Tu veux te faire connaître : on met l'accent sur ton expertise et tes coulisses pour attirer de nouvelles personnes." },
@@ -67,9 +67,21 @@ function objectivesForPillar(index: number, n: number): string[] {
   return ["Rassurer", "Créer du lien"];
 }
 
-const WEEK_PATTERN: Record<3 | 5 | 7, number[]> = { 3: [1, 3, 5], 5: [1, 2, 3, 4, 5], 7: [1, 2, 3, 4, 5, 6, 0] };
-const FORMAT_ROTATION: StudioFormat[] = ["reel", "carrousel", "story", "carrousel", "reel", "story", "carrousel"];
 const DEFAULT_TIME: Record<StudioFormat, string> = { reel: "12:00", carrousel: "18:00", story: "9:00" };
+
+/** Semaine type par défaut selon le rythme, toujours les mêmes jours et les mêmes formats. */
+export function defaultWeek(postsPerWeek: number, preferredTime?: string): WeekTemplate {
+  const n = postsPerWeek <= 3 ? 3 : postsPerWeek >= 7 ? 7 : 5;
+  const days: Record<string, StudioFormat[]> =
+    n === 3 ? { 1: ["carrousel"], 3: ["reel"], 5: ["carrousel"] }
+    : n === 5 ? { 1: ["carrousel"], 2: ["story"], 3: ["reel"], 4: ["carrousel"], 5: ["story"] }
+    : { 1: ["carrousel"], 2: ["story"], 3: ["reel"], 4: ["carrousel"], 5: ["story"], 6: ["reel"], 0: ["story"] };
+  return { days, times: { ...DEFAULT_TIME, ...(preferredTime ? { carrousel: preferredTime } : {}) } };
+}
+
+/** Nombre de publications par semaine d'une semaine type. */
+export const weekCount = (w: WeekTemplate) => Object.values(w.days).reduce((a, f) => a + f.length, 0);
+const FORMAT_ORDER: StudioFormat[] = ["story", "reel", "carrousel"];
 
 export type PlanSlot = {
   date: string; // AAAA-MM-JJ
@@ -109,22 +121,23 @@ export function planMonth(opts: {
   campaigns?: { id?: string; offer: string; open_date: string; items: CampaignItem[] }[];
   preferredTime?: string;
   customRatios?: Record<string, number> | null;
+  /** Semaine type de l'élève (sinon celle du rythme par défaut). */
+  week?: WeekTemplate | null;
 }): PlanSlot[] {
   const { month, objective, postsPerWeek, pillars, tempsForts } = opts;
   const [y, m] = month.split("-").map(Number);
   const days = new Date(y, m, 0).getDate();
   const ratios = monthRatios(objective, pillars, opts.customRatios);
   const n = pillars.length;
-  const days7 = WEEK_PATTERN[postsPerWeek];
+  const week = opts.week && weekCount(opts.week) > 0 ? opts.week : defaultWeek(postsPerWeek, opts.preferredTime);
   const credit = new Array(n).fill(0);
   const objCursor = new Array(n).fill(0);
   const slots: PlanSlot[] = [];
-  let k = 0;
-
   for (let d = 1; d <= days; d++) {
     const date = new Date(y, m - 1, d);
-    if (!days7.includes(date.getDay())) continue;
+    const formats = FORMAT_ORDER.filter((f) => (week.days[String(date.getDay())] ?? []).includes(f));
     const iso = isoDate(date);
+    for (const format of formats) {
     // Temps fort dans les 7 jours qui suivent : le dernier pilier (Offre) est renforcé.
     const tf = tempsForts.find((t) => {
       const diff = (parse(t.date).getTime() - date.getTime()) / 86400000;
@@ -136,10 +149,9 @@ export function planMonth(opts: {
     credit[best] -= 100;
     const objs = objectivesForPillar(best, n);
     const objective = objs[objCursor[best]++ % objs.length];
-    const format = FORMAT_ROTATION[k++ % FORMAT_ROTATION.length];
     slots.push({
       date: iso,
-      time: format === "carrousel" && opts.preferredTime ? opts.preferredTime : DEFAULT_TIME[format],
+      time: week.times[format] || DEFAULT_TIME[format],
       format,
       pillar: pillars[best]?.name ?? "",
       objective,
@@ -147,6 +159,7 @@ export function planMonth(opts: {
       source: "cahier",
       temps_fort: tf?.label,
     });
+    }
   }
 
   // Séries : chaque épisode prend le créneau de son jour (ou s'ajoute s'il n'y en a pas).
@@ -156,10 +169,12 @@ export function planMonth(opts: {
       if (date.getDay() !== s.weekday) continue;
       const iso = isoDate(date);
       const slot: PlanSlot = {
-        date: iso, time: DEFAULT_TIME[s.format], format: s.format, pillar: s.pillar, objective: s.objective,
+        date: iso, time: week.times[s.format] || DEFAULT_TIME[s.format], format: s.format, pillar: s.pillar, objective: s.objective,
         parcours: parcoursOf(s.objective), source: "serie", series_id: s.id,
       };
-      const at = slots.findIndex((x) => x.date === iso && x.source === "cahier");
+      // Il prend de préférence le créneau du même format ce jour-là.
+      let at = slots.findIndex((x) => x.date === iso && x.source === "cahier" && x.format === s.format);
+      if (at < 0) at = slots.findIndex((x) => x.date === iso && x.source === "cahier");
       if (at >= 0) slots[at] = slot;
       else slots.push(slot);
     }
@@ -175,7 +190,7 @@ export function planMonth(opts: {
       const iso = isoDate(date);
       const lastPillar = pillars[pillars.length - 1]?.name ?? "";
       const slot: PlanSlot = {
-        date: iso, time: DEFAULT_TIME[it.format], format: it.format, pillar: lastPillar, objective: it.objective,
+        date: iso, time: week.times[it.format] || DEFAULT_TIME[it.format], format: it.format, pillar: lastPillar, objective: it.objective,
         parcours: parcoursOf(it.objective), source: "campagne", campaign_title: it.title, campaign_id: c.id,
       };
       const at = slots.findIndex((x) => x.date === iso && x.source === "cahier" && x.format === it.format);
@@ -184,7 +199,8 @@ export function planMonth(opts: {
     }
   }
 
-  return slots.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const key = (x: PlanSlot) => x.date + x.time.padStart(5, "0");
+  return slots.sort((a, b) => key(a).localeCompare(key(b)));
 }
 
 /** Nombre de contenus par pilier et pourcentage réel. */

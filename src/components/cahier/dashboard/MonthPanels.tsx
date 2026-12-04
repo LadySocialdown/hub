@@ -10,6 +10,8 @@ import { KPIS } from "@/lib/studio/constants";
 import { pillarColor } from "@/lib/studio/theme";
 import type { MonthObjective, TempsFort } from "@/types/cahier";
 import { h2 } from "../ui";
+import { WeekEditor } from "./WeekEditor";
+import type { WeekTemplate } from "@/types/studio";
 
 const pill = (on: boolean) =>
   `min-h-11 rounded-full px-4 text-sm font-bold ${on ? "border border-[var(--cacao)] bg-[var(--cacao)] text-[var(--ivoire)]" : "border border-[var(--mocha)]/40 bg-transparent text-[var(--cacao)]"}`;
@@ -91,9 +93,10 @@ export function ScoreCards({ score, hasContent, alertAction }: {
   );
 }
 
-export function MonthSettingsCard({ objective, postsPerWeek, tempsForts, monthly, month, onChange }: {
+export function MonthSettingsCard({ objective, tempsForts, monthly, month, onChange, week, onWeek }: {
   objective: MonthObjective;
-  postsPerWeek: 3 | 5 | 7;
+  week: WeekTemplate;
+  onWeek: (w: WeekTemplate) => void;
   tempsForts: TempsFort[];
   monthly: number;
   month: string;
@@ -123,17 +126,7 @@ export function MonthSettingsCard({ objective, postsPerWeek, tempsForts, monthly
         </div>
         <p className={`m-0 text-[13px] ${muted}`}>{OBJECTIVE_PRESETS[objective].hint}</p>
       </div>
-      <div className="flex flex-col gap-2">
-        <span className="text-sm font-bold">Ton rythme réel</span>
-        <div role="group" aria-label="Publications par semaine" className="flex flex-wrap gap-1.5">
-          {([3, 5, 7] as const).map((r) => (
-            <button key={r} type="button" aria-pressed={postsPerWeek === r} onClick={() => onChange({ posts_per_week: r })} className={pill(postsPerWeek === r)}>
-              {r} par semaine
-            </button>
-          ))}
-        </div>
-        <p className={`m-0 text-[13px] ${muted}`}>Soit {monthly} publications ce mois-ci. Choisis le rythme que tu peux vraiment tenir.</p>
-      </div>
+      <WeekEditor week={week} onChange={onWeek} monthly={monthly} />
       <div className="flex flex-col gap-2">
         <span className="text-sm font-bold">Tes temps forts</span>
         {tempsForts.length > 0 && (

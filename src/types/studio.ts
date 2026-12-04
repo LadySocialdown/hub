@@ -29,6 +29,9 @@ export type TextAlign = "left" | "center" | "right";
 export type ElementKey = "kicker" | "title" | "body" | "cta" | "sub" | "sticker" | "photo";
 export type Elements = Partial<Record<ElementKey, ElementStyle>>;
 
+/** Semaine type : formats publiés chaque jour (clé = jour, 0 = dimanche) et heure de chaque format. */
+export type WeekTemplate = { days: Record<string, StudioFormat[]>; times: Record<StudioFormat, string> };
+
 export type StudioColors = {
   principale: string;
   accent: string;
@@ -73,6 +76,7 @@ export type StudioSettings = {
   pillars: StudioPillar[];
   networks: string[];
   posts_per_week: number;
+  week_template?: WeekTemplate | null;
   preferred_time: string;
   updated_at: string;
   created_at: string;

@@ -42,7 +42,7 @@ export async function POST(req: Request) {
 
   const slots = planMonth({
     month, objective: mo.objective, postsPerWeek: mo.posts_per_week, pillars: settings.pillars, tempsForts: mo.temps_forts,
-    series, campaigns: campaigns.filter((c) => c.added_at), preferredTime: settings.preferred_time, customRatios: mo.pillar_ratios,
+    series, campaigns: campaigns.filter((c) => c.added_at), preferredTime: settings.preferred_time, customRatios: mo.pillar_ratios, week: settings.week_template,
   }).filter((s) => s.date >= from && !taken.has(s.date));
 
   if (slots.length) {

@@ -296,6 +296,11 @@ export function SettingsForm({ initial, isNew }: { initial: StudioSettings; isNe
                 );
               })}
             </div>
+            {s.week_template ? (
+              <p className="m-0 rounded-xl bg-[var(--sable)] p-3 text-sm">
+                Tes jours, formats et heures de publication suivent ta <a href="/dashboard/cahier" className="font-bold text-[var(--cacao)] underline">semaine type, dans ton cahier de bord</a>.
+              </p>
+            ) : (
             <div className="flex flex-wrap gap-3.5">
               <div className="flex flex-[1_1_220px] flex-col gap-1.5">
                 <label htmlFor="rg-rythme" className={label}>Publications par semaine</label>
@@ -309,7 +314,9 @@ export function SettingsForm({ initial, isNew }: { initial: StudioSettings; isNe
                   {PREFERRED_TIMES.map((t) => <option key={t} value={t}>{t}</option>)}
                 </select>
               </div>
+              <p className="m-0 basis-full text-[13px] text-[var(--mocha)]">Pour choisir tes jours exacts et le format de chaque jour, règle ta semaine type dans ton cahier de bord.</p>
             </div>
+            )}
           </fieldset>
         </form>
 
