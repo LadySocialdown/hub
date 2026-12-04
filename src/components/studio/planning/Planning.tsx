@@ -55,11 +55,10 @@ export function Planning({
 
   const days = Array.from({ length: 7 }, (_, k) => addDays(weekStart, k));
   const start = parseDate(weekStart);
-  const toCreate = pubs.filter((p) => p.status === "a_creer" && p.format !== "reel");
-  const reels = pubs.filter((p) => p.format === "reel");
+  const toCreate = pubs.filter((p) => p.status === "a_creer");
   const ready = pubs.length - toCreate.length;
   const done = pubs.length > 0 && toCreate.length === 0;
-  const nothingCreated = pubs.length > 0 && toCreate.length === pubs.filter((p) => p.format !== "reel").length && toCreate.length > 0;
+  const nothingCreated = pubs.length > 0 && toCreate.length === pubs.length && toCreate.length > 0;
   const selPub = pubs.find((p) => p.id === sel) ?? null;
 
   async function launch() {
@@ -130,7 +129,6 @@ export function Planning({
       {[
         { n: String(toCreate.length), t: `contenus créés maintenant${toCreate.some((p) => p.source === "declinaison") ? `, dont ${toCreate.filter((p) => p.source === "declinaison").length} déclinés de ton Reel` : ""}` },
         { n: `${toCreate.length} crédit${toCreate.length > 1 ? "s" : ""}`, t: "utilisés maintenant" },
-        ...(reels.length ? [{ n: `${reels.length} Reel${reels.length > 1 ? "s" : ""}`, t: "en attente de tes vidéos. Son crédit sera utilisé au montage." }] : []),
       ].map((x) => (
         <div key={x.t} className="flex flex-[1_1_200px] flex-col gap-0.5 rounded-[14px] bg-[var(--sable)] p-4">
           <span className="font-serif font-bold leading-none" style={{ fontSize: big }}>{x.n}</span>
@@ -173,12 +171,12 @@ export function Planning({
         })()}
         <span className="rounded-full border border-[var(--mocha)]/40 px-2.5 py-[3px] text-xs font-bold">Objectif : {selPub.objective}</span>
         <span className="rounded-full border border-[var(--mocha)]/40 px-2.5 py-[3px] text-xs font-bold">
-          {selPub.format === "reel" ? "En attente de tes vidéos" : STATUS_STYLE[selPub.status].label}
+          {STATUS_STYLE[selPub.status].label}
         </span>
       </div>
     </div>
   );
-  const sheetAction = selPub && selPub.format !== "reel" && (
+  const sheetAction = selPub && (
     <Link href={`/dashboard/studio/${selPub.format}/${selPub.id}`} className="rounded-full bg-[var(--cacao)] px-5 py-3 text-sm font-bold text-[var(--ivoire)] no-underline">
       {selPub.status === "a_creer" ? "Créer ce contenu" : "Ouvrir et relire"}
     </Link>
@@ -436,7 +434,7 @@ function NewContentDialog({ format: initial, settings, weekStart, onClose }: { f
         className="flex max-h-full w-full max-w-[560px] flex-col gap-3.5 overflow-auto rounded-t-3xl bg-[var(--ivoire)] p-6 sm:rounded-[28px]" style={{ boxShadow: "0 20px 60px rgba(0,0,0,0.25)" }}>
         <h2 className="m-0 font-serif text-[32px] font-semibold text-[var(--cacao)]">Créer un contenu spontané</h2>
         <div role="group" aria-label="Format" className="flex gap-2">
-          {(["carrousel", "story"] as StudioFormat[]).map((f) => (
+          {(["carrousel", "story", "reel"] as StudioFormat[]).map((f) => (
             <button key={f} type="button" aria-pressed={format === f} onClick={() => setFormat(f)}
               className={`min-h-11 flex-1 rounded-full text-sm font-bold ${format === f ? "bg-[var(--cacao)] text-[var(--ivoire)]" : "border border-[var(--mocha)]/40 text-[var(--cacao)]"}`}>
               {FORMAT_LABEL[f]}

@@ -2,10 +2,10 @@
 
 import { useRef, type CSSProperties } from "react";
 import { PhotoFill, photoStyleOf, shapeRadius, shapeRatio } from "./Photo";
-import { hasBold, plain, rich } from "./RichText";
+import { hasBold, plain, rich, wordCount } from "./RichText";
 import { Movable, elScale, type EditHandlers } from "./Movable";
 import { bodyFont, darkest, photoGradient, readable, storyTones, titleCss, type Look } from "@/lib/studio/look";
-import type { StoryFrame, StudioStyleId } from "@/types/studio";
+import type { ReelAnim, StoryFrame, StudioStyleId } from "@/types/studio";
 
 /**
  * Un visuel de story à la charte. Largeur de référence : 270 px
@@ -19,6 +19,10 @@ export function StoryView({
   look,
   variant = "editor",
   edit,
+  kind = "story",
+  layer = "all",
+  play,
+  words,
 }: {
   frame: StoryFrame;
   index: number;
@@ -27,6 +31,14 @@ export function StoryView({
   look: Look;
   variant?: "editor" | "export";
   edit?: EditHandlers;
+  /** Reel : pas d'habillage de story, repères de l'interface des reels dans l'éditeur. */
+  kind?: "story" | "reel";
+  /** Export d'un reel en calques : le fond seul, ou les textes seuls sur fond transparent. */
+  layer?: "all" | "bg" | "text";
+  /** Aperçu animé d'une scène de reel (la clé relance l'animation). */
+  play?: { anim: ReelAnim; key: number };
+  /** Export « mot à mot » : nombre de mots du texte principal visibles. */
+  words?: number;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const els = frame.elements;
@@ -37,6 +49,13 @@ export function StoryView({
   const isPhotoBg = (frame.bg === "photo" && !placed) || frame.bg === "gen";
   const hasImg = frame.bg === "photo" && !!frame.photo_url && !placed;
   const exp = variant === "export";
+  const textOnly = layer === "text";
+  const hideText: CSSProperties = layer === "bg" ? { visibility: "hidden" } : {};
+  const n = wordCount(frame.title);
+  const mot = play?.anim === "mot";
+  const reveal = mot ? { stagger: 0.22 } : words != null ? { visible: words } : undefined;
+  const subHidden = words != null && words < n;
+  const textAnim: CSSProperties = play && !mot ? { animation: `reel-${play.anim} .6s cubic-bezier(.2,.7,.2,1) both` } : {};
   const shadow = isPhotoBg ? "0 2px 10px rgba(0,0,0,0.35)" : undefined;
 
   const box: CSSProperties = {
@@ -49,14 +68,15 @@ export function StoryView({
     display: "flex",
     flexDirection: "column",
     boxShadow: exp ? "none" : "0 10px 30px rgba(47,74,58,0.2)",
-    background: isPhotoBg ? photoGradient(look) : tc[0],
+    background: textOnly ? "transparent" : isPhotoBg ? photoGradient(look) : tc[0],
     color: isPhotoBg ? readable(darkest(look), frame.text_color || look.colors.fond, look) : tc[1],
     fontFamily: bodyFont(look),
   };
 
   return (
     <div ref={boxRef} style={box} onPointerDown={edit ? () => edit.onSelect(null) : undefined}>
-      {hasImg && (
+      {play && <style>{REEL_KEYFRAMES}</style>}
+      {hasImg && !textOnly && (
         <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
           <PhotoFill url={frame.photo_url!} alt="Fond de la story" ps={ps} />
         </div>
@@ -66,7 +86,8 @@ export function StoryView({
           {frame.bg === "gen" ? "Visuel généré : " + (frame.photo_label || frame.title) : "Ta photo : " + (frame.photo_label || "à ajouter")}
         </span>
       )}
-      {!exp && (
+      {!exp && kind === "reel" && <ReelChrome handle={look.handle} />}
+      {!exp && kind === "story" && (
         <>
           <div aria-hidden="true" style={{ position: "absolute", top: 10, left: 10, right: 10, display: "flex", gap: 3 }}>
             {Array.from({ length: total }, (_, k) => (
@@ -79,14 +100,14 @@ export function StoryView({
           </div>
         </>
       )}
-      <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: "auto", marginBottom: "auto", padding: "0 18px" }}>
+      <div key={play?.key} style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: "auto", marginBottom: "auto", padding: "0 18px" }}>
         {placed && (() => {
           const ph = els?.photo;
           const free = ph?.x != null && ph?.y != null;
           const scale = ph?.scale ?? 1;
           const ratio = shapeRatio(ps.shape) ?? 0.8;
           return (
-            <Movable k="photo" el={ph} edit={edit} box={boxRef} minScale={0.2} maxScale={100 / (ph?.w ?? 70)}
+            <Movable k="photo" el={ph} edit={edit} box={boxRef} minScale={0.2} maxScale={100 / (ph?.w ?? 70)} hidden={textOnly}
               flowStyle={{ display: "flex", justifyContent: ph?.align === "left" ? "flex-start" : ph?.align === "right" ? "flex-end" : "center" }}
               freeStyle={{ width: `${Math.min(100, (ph?.w ?? 70) * scale)}%`, zIndex: 1 }}>
               <div data-frame style={{ position: "relative", overflow: "hidden", borderRadius: shapeRadius(ps.shape, 14), aspectRatio: free ? 1 / (ph?.ratio ?? 1 / ratio) : ratio, width: free ? "100%" : `${Math.min(100, 78 * scale)}%` }}>
@@ -97,21 +118,43 @@ export function StoryView({
         })()}
         {!!frame.title && (
           <Movable k="title" el={els?.title} edit={edit} box={boxRef}>
-            <span style={{ ...titleCss(style, look, (style === "magazine" ? 24 : 30) * elScale(els, "title")), ...(hasBold(frame.title) ? { fontWeight: 400 } : {}), display: "block", textAlign: els?.title?.align ?? "center", textShadow: shadow, whiteSpace: "pre-line" }}>{rich(frame.title, titleCss(style, look, 10).fontStyle === "italic")}</span>
+            <span style={{ ...hideText, ...textAnim, ...titleCss(style, look, (style === "magazine" ? 24 : 30) * elScale(els, "title")), ...(hasBold(frame.title) ? { fontWeight: 400 } : {}), display: "block", textAlign: els?.title?.align ?? "center", textShadow: shadow, whiteSpace: "pre-line" }}>{rich(frame.title, titleCss(style, look, 10).fontStyle === "italic", reveal)}</span>
           </Movable>
         )}
         {!!frame.sub && (
           <Movable k="sub" el={els?.sub} edit={edit} box={boxRef}>
-            <span style={{ display: "block", fontSize: 14 * elScale(els, "sub"), textAlign: els?.sub?.align ?? "center", opacity: 0.9, textShadow: isPhotoBg ? "0 1px 6px rgba(0,0,0,0.35)" : undefined }}>{rich(frame.sub)}</span>
+            <span style={{ ...hideText, ...textAnim, ...(subHidden ? { visibility: "hidden" } : {}), ...(mot ? { animation: `reel-fondu .5s ease ${n * 0.22}s both` } : {}), display: "block", fontSize: 14 * elScale(els, "sub"), textAlign: els?.sub?.align ?? "center", opacity: 0.9, textShadow: isPhotoBg ? "0 1px 6px rgba(0,0,0,0.35)" : undefined }}>{rich(frame.sub)}</span>
           </Movable>
         )}
       </div>
-      {!exp && (
+      {!exp && kind === "story" && (
         <div aria-hidden="true" style={{ position: "absolute", left: 12, right: 12, bottom: 12, display: "flex", gap: 8, alignItems: "center" }}>
           <span style={{ flex: 1, height: 34, borderRadius: 999, border: "1px solid rgba(255,255,255,0.7)", color: "rgba(255,255,255,0.9)", fontSize: 11, display: "flex", alignItems: "center", padding: "0 12px" }}>Envoyer un message</span>
         </div>
       )}
     </div>
+  );
+}
+
+const REEL_KEYFRAMES = `
+@keyframes reel-fondu{from{opacity:0}to{opacity:1}}
+@keyframes reel-glisse{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes reel-zoom{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+@keyframes reelWord{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}`;
+
+/** Repères de l'interface des reels (icônes à droite, légende en bas) : le texte doit rester hors de ces zones. */
+function ReelChrome({ handle }: { handle?: string | null }) {
+  const dot = { width: 22, height: 22, borderRadius: 999, background: "rgba(255,255,255,0.75)" };
+  return (
+    <>
+      <div aria-hidden="true" style={{ position: "absolute", right: 10, bottom: 70, display: "flex", flexDirection: "column", gap: 14, zIndex: 3, opacity: 0.8 }}>
+        <span style={dot} /><span style={dot} /><span style={dot} /><span style={dot} />
+      </div>
+      <div aria-hidden="true" style={{ position: "absolute", left: 12, right: 50, bottom: 16, display: "flex", flexDirection: "column", gap: 4, zIndex: 3, color: "#fff", fontSize: 11, textShadow: "0 1px 4px rgba(0,0,0,0.45)" }}>
+        <span style={{ fontWeight: 700 }}>{handle || "ton.compte"}</span>
+        <span style={{ opacity: 0.85 }}>Ta légende… · Musique à ajouter dans Instagram</span>
+      </div>
+    </>
   );
 }
 

@@ -5,6 +5,14 @@ export const FREE_REWRITES = 2;
 export const MAX_SLIDES = 10;
 export const MIN_SLIDES = 2;
 export const MAX_FRAMES = 8;
+export const MAX_SCENES = 8;
+/** Animations d'apparition du texte dans un reel. */
+export const REEL_ANIMS: { id: "fondu" | "glisse" | "zoom" | "mot"; name: string }[] = [
+  { id: "fondu", name: "Fondu" },
+  { id: "glisse", name: "Glisse" },
+  { id: "zoom", name: "Zoom" },
+  { id: "mot", name: "Mot à mot" },
+];
 export const PACK_VALIDITY_MONTHS = 6;
 
 /** Objectifs de contenu et indicateur à suivre. */

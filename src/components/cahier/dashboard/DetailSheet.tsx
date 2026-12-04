@@ -39,7 +39,7 @@ export function DetailSheet({ pub, pillars, problems, messages, busy, onClose, o
   const d = parseDate(pub.scheduled_date);
   const toCreate = pub.status === "a_creer";
   const st = STATUS_STYLE[pub.status];
-  const studioHref = pub.format === "reel" ? null : `/dashboard/studio/${pub.format}/${pub.id}`;
+  const studioHref = `/dashboard/studio/${pub.format}/${pub.id}`;
   const text = (k: "title" | "hook" | "cta" | "visual_idea", label: string, rows: number) => (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={`d-${k}`} className="text-[13px] font-bold uppercase tracking-[0.08em] text-[var(--mocha)]">{label}</label>

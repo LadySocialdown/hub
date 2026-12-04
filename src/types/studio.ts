@@ -115,9 +115,14 @@ export type StoryFrame = {
 export type SlideFooter = { handle: boolean; mark: "numero" | "fleche" | "aucun" };
 export const DEFAULT_FOOTER: SlideFooter = { handle: true, mark: "numero" };
 
+/** Reel animé (sans tournage) : une suite de scènes en 9:16, chacune avec sa durée et son animation. */
+export type ReelAnim = "fondu" | "glisse" | "zoom" | "mot";
+export type ReelScene = StoryFrame & { duration: number; anim: ReelAnim };
+
 export type PublicationContent = {
   slides?: Slide[];
   frames?: StoryFrame[];
+  scenes?: ReelScene[];
   footer?: SlideFooter;
 }
 

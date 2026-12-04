@@ -9,12 +9,12 @@ const RATIO: Record<string, string> = { reel: "9 / 16", story: "9 / 16", carrous
 /** Vignette d'une publication dans le planning, à la charte de l'élève. */
 export function PubThumb({ pub, look, on, onClick, appear }: { pub: StudioPublication; look: Look; on: boolean; onClick: () => void; appear?: boolean }) {
   const isReel = pub.format === "reel";
-  const toCreate = pub.status === "a_creer" && !isReel;
+  const toCreate = pub.status === "a_creer";
   const slide = pub.content.slides?.[0];
-  const frame = pub.content.frames?.[0];
+  const frame = pub.content.frames?.[0] ?? pub.content.scenes?.[0];
   const tone = slide?.tone ?? frame?.tone ?? "dark";
   const t: [string, string, string] =
-    pub.format === "story" ? [...storyTones(pub.style, tone, look, frame), look.colors.accent] as [string, string, string] : slideTones(pub.style, tone, look, slide);
+    pub.format !== "carrousel" ? [...storyTones(pub.style, tone, look, frame), look.colors.accent] as [string, string, string] : slideTones(pub.style, tone, look, slide);
   const kicker = slide?.kicker || (frame ? frame.sub : "") || pub.pillar;
   const title = slide?.title || frame?.title || pub.hook || pub.title;
   const badge = FORMAT_BADGE[pub.format];
@@ -31,15 +31,11 @@ export function PubThumb({ pub, look, on, onClick, appear }: { pub: StudioPublic
         boxShadow: "0 2px 10px rgba(90,62,54,0.08)", width: "100%",
       }}
     >
-      {isReel || toCreate ? (
+      {toCreate ? (
         <span style={{ flex: 1, minHeight: 120, borderRadius: 10, border: "1.5px dashed var(--mocha)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, padding: 8, textAlign: "center", fontSize: 11, color: "var(--noir)", background: "var(--ivoire)" }}>
           {isReel ? <Video size={22} strokeWidth={1.8} color="#8A604F" aria-hidden="true" /> : null}
-          {isReel ? "Script prêt, en attente de tes vidéos" : (
-            <>
-              <span style={{ fontWeight: 700, color: "var(--cacao)" }}>{pub.title}</span>
-              <span style={{ opacity: 0.6 }}>À créer</span>
-            </>
-          )}
+          <span style={{ fontWeight: 700, color: "var(--cacao)" }}>{pub.title}</span>
+          <span style={{ opacity: 0.6 }}>À créer</span>
         </span>
       ) : (
         <span style={{ width: "100%", aspectRatio: RATIO[pub.format], maxHeight: 150, boxSizing: "border-box", borderRadius: 10, padding: 8, display: "flex", flexDirection: "column", gap: 4, overflow: "hidden", background: t[0], color: t[1] }}>

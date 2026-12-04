@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { withBrand } from "@/lib/cahier/prompt";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { InsufficientCreditsError, consumeCredits, getBalance } from "@/lib/studio/credits";
-import { GenerationError, generateCarousel, generateStory } from "@/lib/studio/generate";
+import { GenerationError, generateCarousel, generateReel, generateStory } from "@/lib/studio/generate";
 import { getPublication } from "@/lib/studio/publications";
 import { getSettings } from "@/lib/studio/settings";
 
@@ -14,14 +14,13 @@ function cost(format: string, frames: number) {
   return format === "story" ? frames : 1;
 }
 
-// Génère un contenu « à créer » : carrousel (1 crédit) ou story (1 crédit par visuel).
+// Génère un contenu « à créer » : carrousel ou reel (1 crédit), story (1 crédit par visuel).
 export async function POST(req: Request) {
   const { userId } = await auth();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { id, frames: wanted } = (await req.json()) as { id: string; frames?: number };
   const pub = await getPublication(userId, id);
   if (!pub) return NextResponse.json({ error: "Contenu introuvable." }, { status: 404 });
-  if (pub.format === "reel") return NextResponse.json({ error: "Les Reels arrivent bientôt." }, { status: 400 });
   if (pub.status !== "a_creer") return NextResponse.json({ error: "Ce contenu est déjà créé." }, { status: 409 });
   const settings = await getSettings(userId);
   if (!settings) return NextResponse.json({ error: "Enregistre d'abord tes réglages." }, { status: 400 });
@@ -47,6 +46,21 @@ export async function POST(req: Request) {
           alt_text: out.alt_text,
           hook: pub.hook || out.slides[0]?.title || "",
           cta: pub.cta || out.slides[out.slides.length - 1]?.title || "",
+          status: "a_relire",
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", pub.id);
+      if (error) throw new Error(error.message);
+    } else if (pub.format === "reel") {
+      const out = await generateReel(pub, await withBrand(settings, userId));
+      await consumeCredits(userId, 1, pub.id, "Reel");
+      const { error } = await supabase
+        .from("studio_publications")
+        .update({
+          content: { scenes: out.scenes },
+          caption: out.caption,
+          hashtags: out.hashtags,
+          hook: pub.hook || out.scenes[0]?.title || "",
           status: "a_relire",
           updated_at: new Date().toISOString(),
         })

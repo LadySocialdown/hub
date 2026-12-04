@@ -12,7 +12,7 @@ export async function POST(req: Request) {
   if (!settings) return NextResponse.json({ error: "Enregistre d'abord tes réglages." }, { status: 400 });
 
   const b = (await req.json()) as Record<string, string>;
-  const format = b.format === "story" ? "story" : "carrousel";
+  const format = b.format === "story" ? "story" : b.format === "reel" ? "reel" : "carrousel";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(b.date ?? "")) return NextResponse.json({ error: "Date invalide." }, { status: 400 });
   const objective = (OBJECTIVES as readonly string[]).includes(b.objective) ? b.objective : OBJECTIVES[0];
   const title = String(b.title ?? "").trim().slice(0, 140);

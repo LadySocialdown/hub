@@ -2,9 +2,9 @@ import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { parcoursOf } from "@/lib/cahier/plan";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { KPIS, MAX_FRAMES, MAX_SLIDES, OBJECTIVES } from "@/lib/studio/constants";
+import { KPIS, MAX_FRAMES, MAX_SCENES, MAX_SLIDES, OBJECTIVES } from "@/lib/studio/constants";
 import { InsufficientCreditsError, consumeCredits, creditsUsedFor } from "@/lib/studio/credits";
-import { cleanFrame, cleanFooter, cleanSlide } from "@/lib/studio/generate";
+import { cleanFrame, cleanFooter, cleanScene, cleanSlide } from "@/lib/studio/generate";
 import { getPublication } from "@/lib/studio/publications";
 import type { StudioPublication } from "@/types/studio";
 
@@ -45,6 +45,9 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     } else if (pub.format === "story" && Array.isArray(b.content.frames)) {
       const frames = b.content.frames.slice(0, MAX_FRAMES).map((f) => cleanFrame(f as unknown as Record<string, unknown>, f));
       patch.content = { frames };
+    } else if (pub.format === "reel" && Array.isArray(b.content.scenes)) {
+      const scenes = b.content.scenes.slice(0, MAX_SCENES).map((x) => cleanScene(x as unknown as Record<string, unknown>, x));
+      patch.content = { scenes };
     }
   }
   if (Array.isArray(b.export_urls)) patch.export_urls = b.export_urls.filter((u) => typeof u === "string").slice(0, 10);

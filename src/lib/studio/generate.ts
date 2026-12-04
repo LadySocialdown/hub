@@ -1,11 +1,12 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
-import { KPIS, MAX_FRAMES, MAX_SLIDES, MIN_SLIDES } from "@/lib/studio/constants";
+import { KPIS, MAX_FRAMES, MAX_SCENES, MAX_SLIDES, MIN_SLIDES } from "@/lib/studio/constants";
 import type {
   Elements,
   ReferenceStyle,
   PhotoShape,
   PhotoStyle,
+  ReelScene,
   Slide,
   SlideFooter,
   SlideLayout,
@@ -190,6 +191,37 @@ Réponds avec ce JSON : {"frames": [${FRAME_SCHEMA}]}`,
   const frames = (Array.isArray(out.frames) ? out.frames : []).slice(0, Math.min(count, MAX_FRAMES)).map((f) => cleanFrame(f));
   if (!frames.length) throw new GenerationError("La création n'a pas abouti. Réessaie dans un instant : aucun crédit n'a été utilisé.");
   return { frames };
+}
+
+const SCENE_SCHEMA = `{"title": "texte à l'écran (7 mots max)", "sub": "petit texte (8 mots max, peut être vide)", "duration": 2.5, "anim": "fondu|glisse|zoom|mot", "bg": "photo|color", "photo_label": "description de la photo idéale si bg photo", "tone": "dark|light|pink"}`;
+
+export function cleanScene(raw: Record<string, unknown>, keep?: Partial<ReelScene>): ReelScene {
+  const frame = cleanFrame({ ...raw, sticker: "none" }, keep);
+  const d = typeof raw.duration === "number" ? raw.duration : keep?.duration ?? 2.5;
+  const anims = ["fondu", "glisse", "zoom", "mot"];
+  const anim = anims.includes(String(raw.anim)) ? (raw.anim as ReelScene["anim"]) : keep?.anim ?? "fondu";
+  return { ...frame, sticker: "none", duration: Math.min(8, Math.max(1, Math.round(d * 2) / 2)), anim };
+}
+
+export async function generateReel(pub: StudioPublication, settings: StudioSettings) {
+  const out = await askJson<{ scenes: Record<string, unknown>[]; caption?: string; hashtags?: string }>(
+    system(settings),
+    `${brief(pub)}
+
+Crée un Reel Instagram en texte animé, sans tournage : 4 à 6 scènes verticales qui s'enchaînent, 10 à 20 secondes au total.
+- Scène 1 : l'accroche, très courte et percutante (1,5 à 2 secondes), animation "zoom" ou "mot".
+- Scènes suivantes : une idée par scène, 2 à 3,5 secondes chacune (plus le texte est long, plus la scène dure).
+- Dernière scène : l'appel à l'action, 2,5 à 3 secondes.
+- Varie les animations ("fondu", "glisse", "zoom", "mot" pour révéler le texte mot à mot) et alterne les tones. Utilise bg "photo" pour une ou deux scènes au plus.
+- La musique sera ajoutée dans Instagram : n'en parle pas dans les textes.
+Écris aussi la légende du Reel (accroche, 3 à 5 phrases courtes, appel à l'action) et 5 hashtags.
+
+Réponds avec ce JSON : {"scenes": [${SCENE_SCHEMA}], "caption": "...", "hashtags": "#... #..."}`,
+    1800,
+  );
+  const scenes = (Array.isArray(out.scenes) ? out.scenes : []).slice(0, MAX_SCENES).map((x) => cleanScene(x));
+  if (!scenes.length) throw new GenerationError("La création n'a pas abouti. Réessaie dans un instant : aucun crédit n'a été utilisé.");
+  return { scenes, caption: str(out.caption, 2200), hashtags: str(out.hashtags, 300) };
 }
 
 export async function rewriteSlide(pub: StudioPublication, settings: StudioSettings, slides: Slide[], index: number) {

@@ -30,7 +30,7 @@ export function elScale(els: Elements | undefined, k: ElementKey) {
  * En édition : un clic le sélectionne, un glisser le déplace.
  */
 export function Movable({
-  k, el, edit, box, flowStyle, freeStyle, minScale = 0.5, maxScale = 2.5, children,
+  k, el, edit, box, flowStyle, freeStyle, minScale = 0.5, maxScale = 2.5, hidden, children,
 }: {
   k: ElementKey;
   el: ElementStyle | undefined;
@@ -41,6 +41,8 @@ export function Movable({
   freeStyle?: CSSProperties;
   minScale?: number;
   maxScale?: number;
+  /** Garde la place de l'élément sans l'afficher (export en calques). */
+  hidden?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -135,7 +137,7 @@ export function Movable({
   const showHandles = sel && free && !!edit?.onScale;
 
   return (
-    <div ref={ref} data-el={k} data-scale={el?.scale ?? 1} style={style} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+    <div ref={ref} data-el={k} data-scale={el?.scale ?? 1} style={hidden ? { ...style, visibility: "hidden" } : style} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
       role={edit ? "button" : undefined} aria-label={edit ? "Sélectionner et déplacer cet élément" : undefined} aria-pressed={edit ? sel : undefined}>
       {children}
       {showHandles &&
