@@ -94,7 +94,7 @@ function SeriesCard({ s, pillars, episodes, onChange, onDelete, pubDays }: {
         {s.frequency === "mensuel" && (
           <label className="flex flex-wrap items-center gap-2 text-[13px]">
             Le
-            <select value={s.month_weeks?.[0] ?? 1} onChange={(e) => update({ month_weeks: [Number(e.target.value)] })} className={`${field} w-auto bg-white py-1 text-[13px]`}>
+            <select value={s.month_weeks?.[0] ?? 1} onChange={(e) => update({ month_weeks: [Number(e.target.value)] })} className={`${field} bg-white py-1 text-[13px]`} style={{ width: "auto" }}>
               {[[1, "1er"], [2, "2e"], [3, "3e"], [4, "4e"], [-1, "dernier"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
             {DAY_NAMES[s.weekday].toLowerCase()} du mois
@@ -103,7 +103,7 @@ function SeriesCard({ s, pillars, episodes, onChange, onDelete, pubDays }: {
         {s.frequency === "bimensuel" && (
           <label className="flex flex-wrap items-center gap-2 text-[13px]">
             Les
-            <select value={(s.month_weeks ?? [1, 3]).join(",")} onChange={(e) => update({ month_weeks: e.target.value.split(",").map(Number) })} className={`${field} w-auto bg-white py-1 text-[13px]`}>
+            <select value={(s.month_weeks ?? [1, 3]).join(",")} onChange={(e) => update({ month_weeks: e.target.value.split(",").map(Number) })} className={`${field} bg-white py-1 text-[13px]`} style={{ width: "auto" }}>
               <option value="1,3">1er et 3e</option>
               <option value="2,4">2e et 4e</option>
             </select>
