@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { CalendarDays, Plus } from "lucide-react";
+import { CalendarDays, NotebookPen, Plus } from "lucide-react";
 
 /** Barre de navigation basse du studio, sous 768 px : « Semaine » et « Créer ». */
 export function MobileNav() {
@@ -19,6 +19,7 @@ export function MobileNav() {
           <div role="menu" aria-label="Créer" className="fixed inset-x-4 bottom-[76px] z-[45] flex flex-col gap-2 rounded-3xl bg-[var(--ivoire)] p-3 md:hidden" style={{ boxShadow: "0 -8px 30px rgba(0,0,0,0.15)" }}>
             <Link role="menuitem" href="/dashboard/studio?nouveau=carrousel" onClick={() => setOpen(false)} className="flex min-h-12 items-center rounded-2xl bg-[var(--sable)] px-4 text-sm font-bold text-[var(--cacao)] no-underline">Nouveau carrousel</Link>
             <Link role="menuitem" href="/dashboard/studio?nouveau=story" onClick={() => setOpen(false)} className="flex min-h-12 items-center rounded-2xl bg-[var(--sable)] px-4 text-sm font-bold text-[var(--cacao)] no-underline">Nouvelle story</Link>
+            <Link role="menuitem" href="/dashboard/studio?nouveau=reel" onClick={() => setOpen(false)} className="flex min-h-12 items-center rounded-2xl bg-[var(--sable)] px-4 text-sm font-bold text-[var(--cacao)] no-underline">Nouveau reel</Link>
           </div>
         </>
       )}
@@ -26,6 +27,10 @@ export function MobileNav() {
         <Link href="/dashboard/studio" aria-current={onWeek ? "page" : undefined} className={`${item} no-underline ${onWeek ? "text-[var(--cacao)]" : "text-[var(--mocha)]"}`}>
           <CalendarDays size={20} aria-hidden="true" />
           Semaine
+        </Link>
+        <Link href="/dashboard/cahier" className={`${item} no-underline text-[var(--mocha)]`}>
+          <NotebookPen size={20} aria-hidden="true" />
+          Cahier de bord
         </Link>
         <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} className={`${item} text-[var(--mocha)]`}>
           <Plus size={20} aria-hidden="true" />

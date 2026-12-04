@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, NotebookPen } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DAY_NAMES, DAY_SHORT, MONTH_NAMES, OBJECTIVES, kpiFor, parseDate } from "@/lib/studio/constants";
 import { pillarColor } from "@/lib/studio/theme";
@@ -90,6 +90,20 @@ export function ViewToggle({ view, setView }: { view: "editor" | "insta"; setVie
   );
 }
 
+/** Lien vers le cahier de bord du mois du contenu, avec le problème et le message clé prévus. */
+function CahierLink({ pub }: { pub: StudioPublication }) {
+  const brief = [pub.problem && `Répond à : « ${pub.problem} »`, pub.key_message && `Message clé : « ${pub.key_message} »`].filter(Boolean).join(" · ");
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+      <Link href={`/dashboard/cahier?mois=${pub.scheduled_date.slice(0, 7)}`} className="inline-flex min-h-9 items-center gap-1.5 font-bold text-[var(--cacao)] underline">
+        <NotebookPen size={14} aria-hidden="true" />
+        Voir dans mon cahier de bord
+      </Link>
+      {brief && <span className="text-[var(--mocha)]">{brief}</span>}
+    </div>
+  );
+}
+
 export function EditorTitle({ kind, pub, children }: { kind: string; pub: StudioPublication; children?: React.ReactNode }) {
   const [a, b] = splitTitle(pub.title);
   return (
@@ -100,6 +114,7 @@ export function EditorTitle({ kind, pub, children }: { kind: string; pub: Studio
       <h1 className="m-0 font-serif text-[36px] font-semibold leading-[1.05] text-[var(--cacao)] md:text-[46px]">
         {a} {b && <span className="font-medium italic">{b}</span>}
       </h1>
+      <CahierLink pub={pub} />
       {children}
     </div>
   );
@@ -118,6 +133,7 @@ export function MobileEditorTitle({ kind, pub, children }: { kind: string; pub: 
           <span className="truncate font-serif text-[22px] font-semibold leading-[1.1] text-[var(--cacao)]">{pub.title}</span>
         </div>
       </div>
+      <CahierLink pub={pub} />
       {children}
     </div>
   );

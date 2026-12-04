@@ -27,7 +27,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
   const end = new Date(start);
   end.setDate(end.getDate() + 6);
   const [pubs, balance] = await Promise.all([listPublications(userId, isoDate(start), isoDate(end)), getBalance(userId)]);
-  const openNew = sp.nouveau === "carrousel" || sp.nouveau === "story" ? sp.nouveau : null;
+  const openNew = sp.nouveau === "carrousel" || sp.nouveau === "story" || sp.nouveau === "reel" ? sp.nouveau : null;
 
   return <Planning key={`${isoDate(start)}-${openNew ?? ""}`} weekStart={isoDate(start)} initialPubs={pubs} settings={settings} balance={balance} openNew={openNew} />;
 }

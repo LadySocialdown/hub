@@ -100,6 +100,10 @@ export function Planning({
   );
   const actions = (
     <>
+      <Link href={`/dashboard/cahier?mois=${weekStart.slice(0, 7)}`} className={`${btnOutline} inline-flex items-center gap-2 no-underline`}>
+        <NotebookPen size={16} aria-hidden="true" />
+        Mon cahier de bord
+      </Link>
       <button type="button" onClick={() => setNewForm("carrousel")} className={btnOutline}>Créer un contenu spontané</button>
       <button type="button" disabled={busy || done || !toCreate.length} onClick={() => setRecap(true)} className={done ? btnDone : btnFill}>
         {done ? "Semaine prête à relire" : busy ? "Création en cours…" : "Créer ma semaine"}
@@ -114,9 +118,6 @@ export function Planning({
       </Link>
       <Link href={`/dashboard/studio?semaine=${addDays(weekStart, 7)}`} aria-label="Semaine suivante" className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--mocha)]/40 bg-[var(--ivoire)] text-[var(--cacao)]">
         <ChevronRight size={18} aria-hidden="true" />
-      </Link>
-      <Link href="/dashboard/cahier" aria-label="Mon cahier de bord" title="Mon cahier de bord" className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--mocha)]/40 bg-[var(--ivoire)] text-[var(--cacao)]">
-        <NotebookPen size={18} aria-hidden="true" />
       </Link>
       <Link href="/dashboard/studio/reglages" aria-label="Mes réglages" className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--mocha)]/40 bg-[var(--ivoire)] text-[var(--cacao)]">
         <Settings size={18} aria-hidden="true" />
@@ -177,9 +178,15 @@ export function Planning({
     </div>
   );
   const sheetAction = selPub && (
-    <Link href={`/dashboard/studio/${selPub.format}/${selPub.id}`} className="rounded-full bg-[var(--cacao)] px-5 py-3 text-sm font-bold text-[var(--ivoire)] no-underline">
-      {selPub.status === "a_creer" ? "Créer ce contenu" : "Ouvrir et relire"}
-    </Link>
+    <div className="flex flex-wrap gap-2">
+      <Link href={`/dashboard/studio/${selPub.format}/${selPub.id}`} className="rounded-full bg-[var(--cacao)] px-5 py-3 text-sm font-bold text-[var(--ivoire)] no-underline">
+        {selPub.status === "a_creer" ? "Créer ce contenu" : "Ouvrir et relire"}
+      </Link>
+      <Link href={`/dashboard/cahier?mois=${selPub.scheduled_date.slice(0, 7)}`} className="inline-flex items-center gap-2 rounded-full border border-[var(--cacao)] px-5 py-3 text-sm text-[var(--cacao)] no-underline">
+        <NotebookPen size={16} aria-hidden="true" />
+        Voir dans mon cahier de bord
+      </Link>
+    </div>
   );
 
   const emptyCard = (nothingCreated || pubs.length === 0) && !busy && (
