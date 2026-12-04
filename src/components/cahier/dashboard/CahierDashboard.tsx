@@ -48,7 +48,7 @@ export function CahierDashboard({ month, today, nextMonth, settings, initialMont
   const [notice, setNotice] = useState<string | null>(null);
   const [draftPillar, setDraftPillar] = useState("");
   const { state, save } = useDebouncedSave("/api/cahier/month");
-  const [week, setWeek] = useState<WeekTemplate>(settings.week_template && weekCount(settings.week_template) ? settings.week_template : defaultWeek(settings.posts_per_week, settings.preferred_time));
+  const [week, setWeek] = useState<WeekTemplate>(settings.week_template && weekCount(settings.week_template) ? settings.week_template : defaultWeek(initialMonth.posts_per_week, settings.preferred_time));
   const weekSave = useDebouncedSave("/api/cahier/week");
 
   const [y, m] = month.split("-").map(Number);

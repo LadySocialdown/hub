@@ -162,21 +162,28 @@ export function planMonth(opts: {
     }
   }
 
-  // Séries : chaque épisode prend le créneau de son jour (ou s'ajoute s'il n'y en a pas).
+  // Séries : chaque épisode prend la place d'une publication prévue, sans jamais
+  // en ajouter (le rythme choisi est respecté). Si son jour n'est pas un jour de
+  // publication, il prend la publication la plus proche de la même semaine.
+  const weekOf = (dt: Date) => { const s = new Date(dt); s.setDate(dt.getDate() - ((dt.getDay() + 6) % 7)); return isoDate(s); };
   for (const s of (opts.series ?? []).filter((x) => x.active)) {
     for (let d = 1; d <= days; d++) {
       const date = new Date(y, m - 1, d);
       if (date.getDay() !== s.weekday) continue;
       const iso = isoDate(date);
-      const slot: PlanSlot = {
-        date: iso, time: week.times[s.format] || DEFAULT_TIME[s.format], format: s.format, pillar: s.pillar, objective: s.objective,
+      const free = slots.map((x, idx) => ({ x, idx })).filter(({ x }) => x.source === "cahier");
+      let pick = free.find(({ x }) => x.date === iso && x.format === s.format) ?? free.find(({ x }) => x.date === iso);
+      if (!pick) {
+        const wk = weekOf(date);
+        pick = free
+          .filter(({ x }) => weekOf(parse(x.date)) === wk)
+          .sort((a, b) => Math.abs(parse(a.x.date).getTime() - date.getTime()) - Math.abs(parse(b.x.date).getTime() - date.getTime()))[0];
+      }
+      if (!pick) continue;
+      slots[pick.idx] = {
+        date: pick.x.date, time: week.times[s.format] || DEFAULT_TIME[s.format], format: s.format, pillar: s.pillar, objective: s.objective,
         parcours: parcoursOf(s.objective), source: "serie", series_id: s.id,
       };
-      // Il prend de préférence le créneau du même format ce jour-là.
-      let at = slots.findIndex((x) => x.date === iso && x.source === "cahier" && x.format === s.format);
-      if (at < 0) at = slots.findIndex((x) => x.date === iso && x.source === "cahier");
-      if (at >= 0) slots[at] = slot;
-      else slots.push(slot);
     }
   }
 

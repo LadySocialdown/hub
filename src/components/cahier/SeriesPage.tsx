@@ -14,7 +14,8 @@ import { ChipList, PageIntro, SaveBadge, h2, useDebouncedSave } from "./ui";
 const DAYS = [1, 2, 3, 4, 5, 6, 0];
 type Episode = { series_id: string; date: string; title: string };
 
-function SeriesCard({ s, pillars, episodes, onChange, onDelete }: {
+function SeriesCard({ s, pillars, episodes, onChange, onDelete, pubDays }: {
+  pubDays: number[];
   s: CahierSeries;
   pillars: StudioPillar[];
   episodes: Episode[];
@@ -73,11 +74,14 @@ function SeriesCard({ s, pillars, episodes, onChange, onDelete }: {
         <div role="group" aria-label="Jour de la série" className="flex flex-wrap gap-1.5">
           {DAYS.map((d) => (
             <button key={d} type="button" aria-pressed={s.weekday === d} onClick={() => update({ weekday: d })}
-              className={`min-h-10 min-w-11 rounded-[10px] px-2 text-[13px] font-bold ${s.weekday === d ? "bg-[var(--cacao)] text-[var(--ivoire)]" : "border border-[var(--mocha-light)] bg-white text-[var(--cacao)]"}`}>
+              className={`min-h-10 min-w-11 rounded-[10px] px-2 text-[13px] font-bold ${s.weekday === d ? "bg-[var(--cacao)] text-[var(--ivoire)]" : pubDays.includes(d) ? "border border-[var(--mocha-light)] bg-white text-[var(--cacao)]" : "border border-dashed border-[var(--mocha-light)] bg-transparent text-[var(--mocha)]"}`}>
               {DAY_SHORT[d]}
             </button>
           ))}
         </div>
+        {!pubDays.includes(s.weekday) && (
+          <p className="m-0 text-[13px] text-[var(--mocha)]">Ce jour n&apos;est pas dans ta semaine type : l&apos;épisode prendra la place de ta publication la plus proche, sans en ajouter une.</p>
+        )}
       </div>
       <div className="flex flex-wrap gap-3">
         {([
@@ -128,7 +132,8 @@ function SeriesCard({ s, pillars, episodes, onChange, onDelete }: {
   );
 }
 
-export function SeriesPage({ initial, pillars, month, monthTotal, episodes }: {
+export function SeriesPage({ initial, pillars, month, monthTotal, episodes, pubDays }: {
+  pubDays: number[];
   initial: CahierSeries[];
   pillars: StudioPillar[];
   month: string;
@@ -185,10 +190,10 @@ export function SeriesPage({ initial, pillars, month, monthTotal, episodes }: {
             <h2 id="t-series" className={h2}>Mes séries</h2>
             {!list.length && <p className={`m-0 text-sm ${muted}`}>Tu n&apos;as pas encore de série. Pars d&apos;un modèle à droite, ou crée la tienne.</p>}
             {list.map((s) => (
-              <SeriesCard key={s.id} s={s} pillars={pillars} episodes={episodes.filter((e) => e.series_id === s.id).slice(0, 4)}
+              <SeriesCard key={s.id} s={s} pillars={pillars} pubDays={pubDays} episodes={episodes.filter((e) => e.series_id === s.id).slice(0, 4)}
                 onChange={(next) => setList((l) => l.map((x) => (x.id === next.id ? next : x)))} onDelete={() => remove(s)} />
             ))}
-            <p className={`m-0 text-[13px] ${muted}`}>Tes séries s&apos;ajoutent à ton calendrier quand tu génères ou recalcules tes idées dans ton tableau de bord.</p>
+            <p className={`m-0 text-[13px] ${muted}`}>Chaque épisode prend la place d&apos;une de tes publications prévues : ton rythme ne change pas. Les séries s&apos;appliquent quand tu génères ou recalcules tes idées dans ton tableau de bord.</p>
           </section>
         </div>
 
