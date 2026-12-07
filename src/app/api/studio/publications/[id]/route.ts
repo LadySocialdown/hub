@@ -4,7 +4,7 @@ import { parcoursOf } from "@/lib/cahier/plan";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { KPIS, MAX_FRAMES, MAX_SCENES, MAX_SLIDES, OBJECTIVES } from "@/lib/studio/constants";
 import { InsufficientCreditsError, consumeCredits, creditsUsedFor } from "@/lib/studio/credits";
-import { cleanFrame, cleanFooter, cleanScene, cleanSlide } from "@/lib/studio/generate";
+import { cleanFrame, cleanFooter, cleanScene, cleanSlide, cleanSubs } from "@/lib/studio/generate";
 import { getPublication } from "@/lib/studio/publications";
 import type { StudioPublication } from "@/types/studio";
 
@@ -47,7 +47,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       patch.content = { frames };
     } else if (pub.format === "reel" && Array.isArray(b.content.scenes)) {
       const scenes = b.content.scenes.slice(0, MAX_SCENES).map((x) => cleanScene(x as unknown as Record<string, unknown>, x));
-      patch.content = { scenes };
+      patch.content = { scenes, subtitles: cleanSubs(b.content.subtitles) };
     }
   }
   if (Array.isArray(b.export_urls)) patch.export_urls = b.export_urls.filter((u) => typeof u === "string").slice(0, 10);

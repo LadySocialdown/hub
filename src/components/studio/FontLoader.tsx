@@ -17,6 +17,12 @@ export function FontLoader({ custom = [] }: { custom?: { name: string; url: stri
       link.crossOrigin = "anonymous";
       link.href = googleFontsHref([...TITLE_FONTS, ...BODY_FONTS]);
       document.head.appendChild(link);
+      // Police des sous-titres « Éditorial » et « Citation » (un seul poids, chargée à part).
+      const serif = document.createElement("link");
+      serif.rel = "stylesheet";
+      serif.crossOrigin = "anonymous";
+      serif.href = "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap";
+      document.head.appendChild(serif);
     }
   }, []);
 

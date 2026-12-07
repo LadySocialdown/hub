@@ -23,6 +23,8 @@ export type SceneLayers = {
   kenBurns: boolean;
   /** Scène vidéo : le fichier, son découpage, son cadrage et son son. */
   video?: { file: Blob; start: number; end: number; muted: boolean; ps: PhotoStyle } | null;
+  /** Sous-titres (temps dans la scène, centre en %), avec leurs étapes d'animation (surligneur qui se trace). */
+  subs?: { start: number; end: number; x: number; y: number; frames: HTMLElement[]; step: number }[];
 };
 
 export type ReelResult = { blob: Blob; sound: "ok" | "none" | "unsupported" };
@@ -58,8 +60,8 @@ export async function renderReel(scenes: SceneLayers[], onProgress: (p: number) 
   await document.fonts?.ready;
 
   // 1. Capture des calques (environ 30 % du temps).
-  const layers: { bg: HTMLImageElement; text: HTMLImageElement; words: HTMLImageElement[] }[] = [];
-  const totalCaptures = scenes.reduce((a, s) => a + 2 + s.words.length, 0);
+  const layers: { bg: HTMLImageElement; text: HTMLImageElement; words: HTMLImageElement[]; subs: HTMLImageElement[][] }[] = [];
+  const totalCaptures = scenes.reduce((a, s) => a + 2 + s.words.length + (s.subs ?? []).reduce((b, c) => b + c.frames.length, 0), 0);
   let done = 0;
   const step = () => onProgress((++done / totalCaptures) * 0.3);
   for (const s of scenes) {
@@ -67,7 +69,13 @@ export async function renderReel(scenes: SceneLayers[], onProgress: (p: number) 
     const text = await capture(s.text); step();
     const words: HTMLImageElement[] = [];
     for (const w of s.words) { words.push(await capture(w)); step(); }
-    layers.push({ bg, text, words });
+    const subs: HTMLImageElement[][] = [];
+    for (const c of s.subs ?? []) {
+      const imgs: HTMLImageElement[] = [];
+      for (const el of c.frames) { imgs.push(await capture(el)); step(); }
+      subs.push(imgs);
+    }
+    layers.push({ bg, text, words, subs });
   }
 
   // 2. Animation et encodage.
@@ -147,6 +155,22 @@ export async function renderReel(scenes: SceneLayers[], onProgress: (p: number) 
           ctx.setTransform(sc, 0, 0, sc, (W - W * sc) / 2, (H - H * sc) / 2);
         }
         ctx.drawImage(L.text, 0, 0, W, H);
+      }
+      // Sous-titre du moment : il apparaît en grandissant légèrement.
+      const sub = s.subs?.findIndex((c) => t >= c.start && t < c.end) ?? -1;
+      if (sub >= 0) {
+        const c = s.subs![sub];
+        const imgs = L.subs[sub];
+        const dt = t - c.start;
+        const p = ease(dt / 0.18);
+        const sc = 0.9 + 0.1 * p;
+        const ax = (c.x / 100) * W;
+        const ay = (c.y / 100) * H;
+        ctx.globalAlpha = p;
+        ctx.setTransform(sc, 0, 0, sc, ax * (1 - sc), ay * (1 - sc));
+        ctx.drawImage(imgs[Math.min(imgs.length - 1, Math.floor(dt / c.step))], 0, 0, W, H);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = 1;
       }
       await source.add(t0 + t, 1 / FPS);
       onProgress(0.3 + (++frame / totalFrames) * 0.7);

@@ -6,7 +6,7 @@ import type {
   ReferenceStyle,
   PhotoShape,
   PhotoStyle,
-  ReelClip,
+  ReelClip, SubCue, SubSettings, SubStyle,
   ReelScene,
   Slide,
   SlideFooter,
@@ -209,7 +209,37 @@ export function cleanScene(raw: Record<string, unknown>, keep?: Partial<ReelScen
   if (video && video.end <= video.start) video.end = Math.min(video.length, video.start + 3);
   // Une scène vidéo dure le temps du découpage (jusqu'à 60 secondes).
   const duration = video ? Math.min(60, Math.max(0.5, Math.round((video.end - video.start) * 10) / 10)) : Math.min(8, Math.max(1, Math.round(d * 2) / 2));
-  return { ...frame, sticker: "none", duration, anim, video, bg: video ? "video" : frame.bg === "video" ? "color" : frame.bg };
+  return { ...frame, sticker: "none", duration, anim, video, bg: video ? "video" : frame.bg === "video" ? "color" : frame.bg, captions: video ? cleanCues(keep?.captions) : null };
+}
+
+/** Sous-titres d'une scène vidéo, tels que l'élève les a corrigés. */
+export function cleanCues(raw: unknown): SubCue[] | null {
+  if (!Array.isArray(raw)) return null;
+  const num = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? Math.min(600, Math.max(0, x)) : 0);
+  const pct = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? Math.min(100, Math.max(0, x)) : null);
+  const cues = raw.slice(0, 400).map((c, i): SubCue | null => {
+    const r = (c ?? {}) as Record<string, unknown>;
+    const words = (Array.isArray(r.words) ? r.words : []).slice(0, 12).map((w) => {
+      const o = (w ?? {}) as Record<string, unknown>;
+      return { w: String(o.w ?? "").slice(0, 40), s: num(o.s), e: num(o.e) };
+    }).filter((w) => w.w.trim());
+    if (!words.length) return null;
+    const key = typeof r.key === "number" ? Math.min(words.length - 1, Math.max(0, Math.round(r.key))) : 0;
+    return { id: String(r.id ?? `c${i}`).slice(0, 40), words, key, x: pct(r.x), y: pct(r.y) };
+  }).filter((c): c is SubCue => !!c);
+  return cues.length ? cues : null;
+}
+
+const SUB_STYLES: SubStyle[] = ["contour", "bandeau", "marque", "surligneur", "editorial", "citation"];
+
+export function cleanSubs(raw: unknown): SubSettings | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  if (!SUB_STYLES.includes(r.style as SubStyle)) return null;
+  const size = typeof r.size === "number" && Number.isFinite(r.size) ? Math.min(1.6, Math.max(0.6, r.size)) : 1;
+  const color = typeof r.color === "string" && /^#[0-9a-f]{6}$/i.test(r.color) ? r.color : null;
+  const pos = (["haut", "milieu", "bas"] as const).includes(r.pos as "haut") ? (r.pos as SubSettings["pos"]) : "bas";
+  return { style: r.style as SubStyle, size, color, pos, quotes: r.quotes !== false };
 }
 
 export async function generateReel(pub: StudioPublication, settings: StudioSettings) {

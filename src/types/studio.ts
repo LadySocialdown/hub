@@ -123,13 +123,23 @@ export const DEFAULT_FOOTER: SlideFooter = { handle: true, mark: "numero" };
 export type ReelAnim = "fondu" | "glisse" | "zoom" | "mot";
 /** Vidéo d'une scène : le fichier reste sur l'appareil de l'élève (id dans le stockage du navigateur), on garde le découpage. */
 export type ReelClip = { id: string; name: string; start: number; end: number; length: number; muted?: boolean };
-export type ReelScene = StoryFrame & { duration: number; anim: ReelAnim; video?: ReelClip | null };
+export type ReelScene = StoryFrame & { duration: number; anim: ReelAnim; video?: ReelClip | null; captions?: SubCue[] | null };
+
+/** Sous-titres automatiques des scènes vidéo d'un reel. */
+export type SubStyle = "contour" | "bandeau" | "marque" | "surligneur" | "editorial" | "citation";
+/** Un mot prononcé, avec son début et sa fin dans la vidéo (en secondes). */
+export type SubWord = { w: string; s: number; e: number };
+/** Un sous-titre : quelques mots, le mot mis en avant, et sa place s'il a été déplacé (en % de l'écran). */
+export type SubCue = { id: string; words: SubWord[]; key: number; x?: number | null; y?: number | null };
+export type SubSettings = { style: SubStyle; color?: string | null; size: number; pos: "haut" | "milieu" | "bas"; quotes: boolean };
+export const DEFAULT_SUBS: SubSettings = { style: "contour", color: null, size: 1, pos: "bas", quotes: true };
 
 export type PublicationContent = {
   slides?: Slide[];
   frames?: StoryFrame[];
   scenes?: ReelScene[];
   footer?: SlideFooter;
+  subtitles?: SubSettings | null;
 }
 
 export type StudioPublication = {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { PhotoFill, photoStyleOf, shapeRadius, shapeRatio } from "./Photo";
 import { hasBold, plain, rich, wordCount } from "./RichText";
 import { Movable, elScale, type EditHandlers } from "./Movable";
@@ -25,6 +25,7 @@ export function StoryView({
   words,
   videoUrl,
   videoPlay,
+  overlay,
 }: {
   frame: StoryFrame;
   index: number;
@@ -44,6 +45,8 @@ export function StoryView({
   /** Scène vidéo d'un reel : adresse locale du fichier, et lecture en cours. */
   videoUrl?: string | null;
   videoPlay?: boolean;
+  /** Calque posé par-dessus la scène (sous-titres d'une vidéo). */
+  overlay?: ReactNode;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const els = frame.elements;
@@ -143,6 +146,7 @@ export function StoryView({
           </Movable>
         )}
       </div>
+      {overlay}
       {!exp && kind === "story" && (
         <div aria-hidden="true" style={{ position: "absolute", left: 12, right: 12, bottom: 12, display: "flex", gap: 8, alignItems: "center" }}>
           <span style={{ flex: 1, height: 34, borderRadius: 999, border: "1px solid rgba(255,255,255,0.7)", color: "rgba(255,255,255,0.9)", fontSize: 11, display: "flex", alignItems: "center", padding: "0 12px" }}>Envoyer un message</span>
