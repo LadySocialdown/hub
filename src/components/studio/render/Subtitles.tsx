@@ -44,9 +44,11 @@ export function cuePos(cue: SubCue, k: number, subs: SubSettings): { x: number; 
 }
 
 /** Un sous-titre, dessiné à l'échelle d'un écran de 270 px de large (export × 4). */
-export function SubtitleCue({ cue, k, subs, look, reveal = 1, onDrag, active, center }: {
+export function SubtitleCue({ cue, k, subs, look, reveal = 1, onDrag, onPick, active, center }: {
   cue: SubCue; k: number; subs: SubSettings; look: Look; reveal?: number;
   onDrag?: (x: number, y: number) => void; active?: boolean;
+  /** Clic (sans déplacement) sur le sous-titre. */
+  onPick?: () => void;
   /** Aperçu d'un style : sous-titre centré. */
   center?: boolean;
 }) {
@@ -62,7 +64,7 @@ export function SubtitleCue({ cue, k, subs, look, reveal = 1, onDrag, active, ce
   const wrap: CSSProperties = {
     position: "absolute", left: `${x}%`, top: `${y}%`, transform: "translate(-50%, -50%)",
     width: "max-content", maxWidth: subs.style === "editorial" ? "72%" : "86%", textAlign: "center",
-    pointerEvents: onDrag ? "auto" : "none", cursor: onDrag ? "grab" : undefined, touchAction: onDrag ? "none" : undefined,
+    pointerEvents: onDrag || onPick ? "auto" : "none", cursor: onDrag ? "grab" : onPick ? "pointer" : undefined, touchAction: onDrag ? "none" : undefined,
     outline: onDrag && active ? "1.5px dashed rgba(255,255,255,.85)" : undefined, outlineOffset: 4, borderRadius: 4,
   };
 
@@ -121,7 +123,10 @@ export function SubtitleCue({ cue, k, subs, look, reveal = 1, onDrag, active, ce
   }
 
   function down(e: React.PointerEvent) {
-    if (!onDrag) return;
+    if (!onDrag) {
+      if (onPick) { e.stopPropagation(); onPick(); }
+      return;
+    }
     e.preventDefault();
     e.stopPropagation();
     const box = ref.current?.parentElement?.getBoundingClientRect();
@@ -129,27 +134,38 @@ export function SubtitleCue({ cue, k, subs, look, reveal = 1, onDrag, active, ce
     const el = e.currentTarget as HTMLElement;
     el.setPointerCapture(e.pointerId);
     const start = { px: e.clientX, py: e.clientY, x, y };
+    let moved = false;
     const move = (ev: PointerEvent) => {
+      if (!moved && Math.hypot(ev.clientX - start.px, ev.clientY - start.py) < 4) return;
+      moved = true;
       const nx = Math.min(95, Math.max(5, start.x + ((ev.clientX - start.px) / box.width) * 100));
       const ny = Math.min(95, Math.max(5, start.y + ((ev.clientY - start.py) / box.height) * 100));
       onDrag!(Math.round(nx * 10) / 10, Math.round(ny * 10) / 10);
     };
-    const up = () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up); };
+    const up = () => { if (!moved) onPick?.(); el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up); };
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", up);
   }
 
-  return <div ref={ref} style={wrap} onPointerDown={onDrag ? down : undefined} aria-label={onDrag ? "Sous-titre : fais-le glisser pour le placer" : undefined}>{body}</div>;
+  return (
+    <div ref={ref} style={wrap} onPointerDown={onDrag || onPick ? down : undefined}
+      role={onPick ? "button" : undefined} tabIndex={onPick ? 0 : undefined}
+      onKeyDown={onPick ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick(); } } : undefined}
+      aria-label={onDrag ? "Sous-titre : fais-le glisser pour le placer, ou clique pour le corriger" : onPick ? "Corriger ce sous-titre" : undefined}>
+      {body}
+    </div>
+  );
 }
 
 /**
  * Sous-titres dans l'aperçu d'une scène vidéo : suivent la lecture de la vidéo,
  * ou montrent le sous-titre choisi (déplaçable pour les styles qui le permettent).
  */
-export function SubtitleLayer({ cues, subs, look, playing, focus, onMove }: {
+export function SubtitleLayer({ cues, subs, look, playing, focus, onMove, onPick }: {
   cues: SubCue[]; subs: SubSettings; look: Look; playing: boolean; focus: number;
   onMove?: (k: number, x: number, y: number) => void;
+  onPick?: (k: number) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [live, setLive] = useState<{ k: number; reveal: number }>({ k: -1, reveal: 1 });
@@ -184,7 +200,7 @@ export function SubtitleLayer({ cues, subs, look, playing, focus, onMove }: {
   const drag = !playing && onMove && isMovable(subs.style) ? (x: number, y: number) => onMove(k, x, y) : undefined;
   return (
     <div ref={ref} style={{ position: "absolute", inset: 0, zIndex: 2, pointerEvents: "none" }}>
-      {cue && <SubtitleCue key={cue.id} cue={cue} k={k} subs={subs} look={look} reveal={playing ? live.reveal : 1} onDrag={drag} active />}
+      {cue && <SubtitleCue key={cue.id} cue={cue} k={k} subs={subs} look={look} reveal={playing ? live.reveal : 1} onDrag={drag} onPick={!playing && onPick ? () => onPick(k) : undefined} active />}
     </div>
   );
 }

@@ -69,6 +69,7 @@ export function ReelEditor({ pub, settings, objectiveCounts, remainingPlanned, i
   const [focusCue, setFocusCue] = useState(0);
   const [subBusy, setSubBusy] = useState<number | null>(null);
   const [subError, setSubError] = useState<string | null>(null);
+  const [customOpen, setCustomOpen] = useState(false);
 
   const look: Look = settings;
   const created = status !== "a_creer";
@@ -268,6 +269,18 @@ export function ReelEditor({ pub, settings, objectiveCounts, remainingPlanned, i
   }
 
   const updCues = (cues: SubCue[] | null) => upd({ captions: cues });
+  // Clic sur un sous-titre de l'aperçu : on ouvre sa ligne pour le corriger.
+  function pickCue(k: number) {
+    setFocusCue(k);
+    setCustomOpen(true);
+    setMtab(3);
+    const id = scenes[i]?.captions?.[k]?.id;
+    setTimeout(() => {
+      const row = id ? document.getElementById(`cue-${id}`) : null;
+      row?.scrollIntoView({ behavior: "smooth", block: "center" });
+      row?.querySelector("input")?.focus({ preventScroll: true });
+    }, 80);
+  }
   const moveCue = (k: number, x: number, y: number) => setScenes((a) => a.map((sc, j) => (j === i ? { ...sc, captions: sc.captions?.map((c, ci) => (ci === k ? { ...c, x, y } : c)) } : sc)));
 
   const objChanged = objective !== pub.planned_objective;
@@ -314,7 +327,7 @@ export function ReelEditor({ pub, settings, objectiveCounts, remainingPlanned, i
       edit={playing ? undefined : editHandlers} play={playing ? { anim: shown.anim, key: playing.key } : undefined}
       videoUrl={shown.video ? clips[shown.video.id]?.url ?? null : null} videoPlay={!!playing}
       overlay={subs && shown.video && shown.captions?.length
-        ? <SubtitleLayer cues={shown.captions} subs={subs} look={look} playing={!!playing} focus={playing ? 0 : focusCue} onMove={playing ? undefined : moveCue} />
+        ? <SubtitleLayer cues={shown.captions} subs={subs} look={look} playing={!!playing} focus={playing ? 0 : focusCue} onMove={playing ? undefined : moveCue} onPick={playing ? undefined : pickCue} />
         : undefined} />
   );
 
@@ -495,114 +508,119 @@ export function ReelEditor({ pub, settings, objectiveCounts, remainingPlanned, i
   const chip = (on: boolean) => `min-h-10 rounded-full px-3.5 text-[13px] font-bold ${on ? "bg-[var(--cacao)] text-[var(--ivoire)]" : "border border-[var(--mocha)]/40 text-[var(--cacao)]"}`;
   const hasVideo = scenes.some((x) => x.video);
   const cues = f.captions ?? [];
+  const anyCues = scenes.some((x) => x.video && x.captions?.length);
   const subsPanel = (
     <div className={`${panel} gap-3`}>
       <div className="flex flex-col gap-0.5">
         <h2 className={h2}>Sous-titres</h2>
-        <span className={`text-[13px] ${muted}`}>Le studio écoute tes vidéos et écrit les sous-titres, mot par mot. Tu peux corriger chaque phrase.</span>
+        <span className={`text-[13px] ${muted}`}>Le studio écoute ta vidéo et écrit les sous-titres pour toi.</span>
       </div>
       {!hasVideo ? (
         <p className={`m-0 text-[13px] ${muted}`}>Ajoute une de tes vidéos (bouton « Ma vidéo ») pour créer des sous-titres automatiques.</p>
       ) : (
         <>
-          <div role="group" aria-label="Style des sous-titres" className="grid grid-cols-2 gap-2">
-            {SUB_STYLES.map((st) => {
-              const on = subs?.style === st.id;
-              const demo: SubCue = { id: "demo", words: [{ w: "tes", s: 0, e: 0 }, { w: "sous-titres", s: 0, e: 0 }], key: 1 };
-              return (
-                <button key={st.id} type="button" aria-pressed={on} onClick={() => pickSubStyle(st.id)}
-                  className={`flex flex-col items-stretch gap-1.5 rounded-xl bg-[var(--ivoire)] p-2 text-left text-[var(--cacao)] ${on ? "border-2 border-[var(--cacao)]" : "border border-[var(--mocha-light)]"}`}>
-                  <span aria-hidden="true" className="relative block h-16 overflow-hidden rounded-lg" style={{ background: "#6B5A52" }}>
-                    <span className="absolute left-1/2 top-1/2 block h-[480px] w-[270px] -translate-x-1/2 -translate-y-1/2 scale-[0.62]">
-                      <SubtitleCue cue={demo} k={0} center subs={{ ...(subs ?? DEFAULT_SUBS), style: st.id, size: 1, ...(on ? {} : { color: null }) }} look={look} />
-                    </span>
-                  </span>
-                  <span className="text-[13px] font-bold">{st.name}</span>
-                  <span className={`text-[11px] leading-tight ${muted}`}>{st.hint}</span>
-                </button>
-              );
-            })}
-          </div>
-          {subs && (
-            <>
-              <div className="flex items-center gap-2">
-                <label htmlFor="rl-subsize" className={`${lbl} w-14`}>Taille</label>
-                <input id="rl-subsize" type="range" min={0.7} max={1.4} step={0.05} value={subs.size} onChange={(e) => setSubs({ ...subs, size: Number(e.target.value) })} className="min-h-8 flex-1 accent-[var(--cacao)]" />
-              </div>
-              {subs.style !== "editorial" && (
-                <div className="flex flex-col gap-1.5">
-                  <span className={lbl}>Place {isMovable(subs.style) ? "par défaut" : "à l'écran"}</span>
-                  <div role="group" aria-label="Place des sous-titres" className="flex gap-1.5">
-                    {(["haut", "milieu", "bas"] as const).map((p) => (
-                      <button key={p} type="button" aria-pressed={subs.pos === p} onClick={() => setSubs({ ...subs, pos: p })} className={chip(subs.pos === p)}>{p[0].toUpperCase() + p.slice(1)}</button>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {(
-                <ColorRow id="rl-subcolor" look={look} value={subs.color} onChange={(v) => setSubs({ ...subs, color: v })}
-                  label={{ contour: "Couleur du texte", bandeau: "Couleur du bandeau", marque: "Couleur du mot fort", surligneur: "Couleur du feutre", editorial: "Couleur du texte", citation: "Couleur du texte" }[subs.style]} />
-              )}
-              {subs.style === "citation" && (
-                <label className="flex min-h-9 items-center gap-2 text-[13px]">
-                  <input type="checkbox" checked={subs.quotes} onChange={(e) => setSubs({ ...subs, quotes: e.target.checked })} className="h-4 w-4 accent-[var(--cacao)]" />
-                  Entre guillemets
-                </label>
-              )}
-              {isMovable(subs.style) && (
-                <p className={`m-0 text-xs ${muted}`}>Fais glisser chaque sous-titre sur l&apos;aperçu pour le placer où tu veux, par exemple pour dégager ton visage.</p>
-              )}
-            </>
+          {f.video ? (
+            <button type="button" onClick={() => makeSubs(false)} disabled={subBusy != null}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-full px-4 font-bold disabled:opacity-60 ${cues.length ? "min-h-10 border border-[var(--cacao)] text-[13px] text-[var(--cacao)]" : "min-h-[52px] bg-[var(--cacao)] text-[15px] text-[var(--ivoire)]"}`}>
+              <Captions size={cues.length ? 15 : 18} aria-hidden="true" />
+              {subBusy === i ? "J'écoute ta vidéo…" : cues.length ? "Recommencer les sous-titres" : "Sous-titrer ma vidéo"}
+            </button>
+          ) : (
+            <p className={`m-0 text-[13px] ${muted}`}>Choisis une scène vidéo dans la bande « Tes scènes » pour la sous-titrer.</p>
           )}
-          <div className="flex flex-col gap-2 border-t border-[var(--mocha-light)] pt-3">
-            {f.video ? (
-              <button type="button" onClick={() => makeSubs(false)} disabled={subBusy != null}
-                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-[var(--cacao)] px-4 text-sm font-bold text-[var(--ivoire)] disabled:opacity-60">
-                <Captions size={16} aria-hidden="true" />
-                {subBusy === i ? "J'écoute ta vidéo…" : cues.length ? `Recréer les sous-titres de la scène ${i + 1}` : `Créer les sous-titres de la scène ${i + 1}`}
-              </button>
-            ) : (
-              <p className={`m-0 text-[13px] ${muted}`}>La scène {i + 1} n&apos;est pas une vidéo : choisis une scène vidéo pour voir ses sous-titres.</p>
-            )}
-            {scenes.filter((x) => x.video).length > 1 && (
-              <button type="button" onClick={() => makeSubs(true)} disabled={subBusy != null}
-                className="min-h-10 rounded-full border border-[var(--cacao)] px-4 text-[13px] font-bold text-[var(--cacao)] disabled:opacity-60">
-                {subBusy != null && subBusy !== i ? `Scène ${subBusy + 1} en cours…` : "Sous-titrer toutes mes vidéos"}
-              </button>
-            )}
-            {subError && <p role="alert" className="m-0 text-[13px] text-[var(--cacao)]">{subError}</p>}
-          </div>
-          {f.video && cues.length > 0 && (
-            <div className="flex flex-col gap-2">
-              <span className={lbl}>Sous-titres de la scène {i + 1} · clique sur le mot fort</span>
-              <ol className="m-0 flex max-h-[420px] list-none flex-col gap-2 overflow-y-auto p-0">
-                {cues.map((c, ci) => (
-                  <li key={c.id} className={`flex flex-col gap-1.5 rounded-xl p-2 ${ci === focusCue ? "border-2 border-[var(--cacao)]" : "border border-[var(--mocha-light)]"}`}
-                    onFocusCapture={() => setFocusCue(ci)} onClick={() => setFocusCue(ci)}>
-                    <div className="flex items-center gap-2">
-                      <span className={`w-10 flex-none text-[11px] ${muted}`}>{fmtS(Math.round((cueStart(c) - f.video!.start) * 10) / 10)}</span>
-                      <input key={c.words.map((w) => w.w).join(" ")} type="text" aria-label={`Texte du sous-titre ${ci + 1}`} defaultValue={c.words.map((w) => w.w).join(" ")}
-                        onBlur={(e) => { const nc = retime(c, e.target.value); if (nc !== c) updCues(cues.map((x, j) => (j === ci ? nc : x))); }}
-                        className={`${field} min-w-0 flex-1 text-sm`} />
-                      <button type="button" aria-label={`Supprimer le sous-titre ${ci + 1}`} onClick={(e) => { e.stopPropagation(); updCues(cues.filter((_, j) => j !== ci)); setFocusCue(Math.max(0, ci - 1)); }}
-                        className="flex h-9 w-9 flex-none items-center justify-center rounded-full text-[var(--cacao)]"><X size={16} aria-hidden="true" /></button>
-                    </div>
-                    <div role="group" aria-label={`Mot fort du sous-titre ${ci + 1}`} className="flex flex-wrap gap-1 pl-12">
-                      {c.words.map((w, wi) => (
-                        <button key={wi} type="button" aria-pressed={wi === c.key} onClick={() => updCues(cues.map((x, j) => (j === ci ? { ...x, key: wi } : x)))}
-                          className={`min-h-8 rounded-full px-2.5 text-xs ${wi === c.key ? "bg-[var(--cacao)] font-bold text-[var(--ivoire)]" : "border border-[var(--mocha-light)] text-[var(--cacao)]"}`}>{w.w}</button>
-                      ))}
-                    </div>
-                  </li>
-                ))}
-              </ol>
-              <div className="flex flex-wrap gap-2">
-                {subs && isMovable(subs.style) && cues.some((c) => c.x != null) && (
-                  <button type="button" onClick={() => updCues(cues.map((c) => ({ ...c, x: null, y: null })))} className="min-h-9 rounded-full border border-[var(--mocha)]/40 px-3 text-xs text-[var(--cacao)]">Replacer tous les sous-titres</button>
-                )}
-                <button type="button" onClick={() => updCues(null)} className="min-h-9 rounded-full border border-[var(--mocha)]/40 px-3 text-xs text-[var(--cacao)]">Retirer les sous-titres de cette scène</button>
+          {scenes.filter((x) => x.video).length > 1 && !anyCues && (
+            <button type="button" onClick={() => makeSubs(true)} disabled={subBusy != null} className="min-h-10 rounded-full px-4 text-[13px] font-bold text-[var(--cacao)] underline disabled:opacity-60">
+              {subBusy != null && subBusy !== i ? `Scène ${subBusy + 1} en cours…` : "Sous-titrer toutes mes vidéos d'un coup"}
+            </button>
+          )}
+          {subError && <p role="alert" className="m-0 text-[13px] text-[var(--cacao)]">{subError}</p>}
+
+          {subs && anyCues && (
+            <>
+              <div className="flex flex-col gap-1.5">
+                <span className={lbl}>Choisis ton style</span>
+                <div role="group" aria-label="Style des sous-titres" className="grid grid-cols-3 gap-2">
+                  {SUB_STYLES.map((st) => {
+                    const on = subs.style === st.id;
+                    const demo: SubCue = { id: "demo", words: [{ w: "tes", s: 0, e: 0 }, { w: "sous-titres", s: 0, e: 0 }], key: 1 };
+                    return (
+                      <button key={st.id} type="button" aria-pressed={on} onClick={() => pickSubStyle(st.id)} title={st.hint}
+                        className={`flex flex-col items-stretch gap-1 rounded-xl bg-[var(--ivoire)] p-1.5 text-left text-[var(--cacao)] ${on ? "border-2 border-[var(--cacao)]" : "border border-[var(--mocha-light)]"}`}>
+                        <span aria-hidden="true" className="relative block h-14 overflow-hidden rounded-lg" style={{ background: "#6B5A52" }}>
+                          <span className="absolute left-1/2 top-1/2 block h-[480px] w-[270px] -translate-x-1/2 -translate-y-1/2 scale-[0.5]">
+                            <SubtitleCue cue={demo} k={0} center subs={{ ...subs, style: st.id, size: 1, ...(on ? {} : { color: null }) }} look={look} />
+                          </span>
+                        </span>
+                        <span className="text-xs font-bold leading-tight">{st.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+              <p className={`m-0 text-xs ${muted}`}>
+                {isMovable(subs.style) ? "Fais glisser un sous-titre sur l'aperçu pour le placer. " : ""}Clique sur un sous-titre dans l&apos;aperçu pour corriger un mot.
+              </p>
+              <details open={customOpen} onToggle={(e) => setCustomOpen(e.currentTarget.open)} className="rounded-xl border border-[var(--mocha-light)] px-3 py-2">
+                <summary className="min-h-9 cursor-pointer py-1.5 text-[13px] font-bold text-[var(--cacao)]">Personnaliser (taille, couleur, textes)</summary>
+                <div className="flex flex-col gap-3 pb-2 pt-2">
+                  <div className="flex items-center gap-2">
+                    <label htmlFor="rl-subsize" className={`${lbl} w-14`}>Taille</label>
+                    <input id="rl-subsize" type="range" min={0.7} max={1.4} step={0.05} value={subs.size} onChange={(e) => setSubs({ ...subs, size: Number(e.target.value) })} className="min-h-8 flex-1 accent-[var(--cacao)]" />
+                  </div>
+                  {subs.style !== "editorial" && (
+                    <div className="flex flex-col gap-1.5">
+                      <span className={lbl}>Place {isMovable(subs.style) ? "par défaut" : "à l'écran"}</span>
+                      <div role="group" aria-label="Place des sous-titres" className="flex gap-1.5">
+                        {(["haut", "milieu", "bas"] as const).map((p) => (
+                          <button key={p} type="button" aria-pressed={subs.pos === p} onClick={() => setSubs({ ...subs, pos: p })} className={chip(subs.pos === p)}>{p[0].toUpperCase() + p.slice(1)}</button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  <ColorRow id="rl-subcolor" look={look} value={subs.color} onChange={(v) => setSubs({ ...subs, color: v })}
+                    label={{ contour: "Couleur du texte", bandeau: "Couleur du bandeau", marque: "Couleur du mot fort", surligneur: "Couleur du feutre", editorial: "Couleur du texte", citation: "Couleur du texte" }[subs.style]} />
+                  {subs.style === "citation" && (
+                    <label className="flex min-h-9 items-center gap-2 text-[13px]">
+                      <input type="checkbox" checked={subs.quotes} onChange={(e) => setSubs({ ...subs, quotes: e.target.checked })} className="h-4 w-4 accent-[var(--cacao)]" />
+                      Entre guillemets
+                    </label>
+                  )}
+                  {f.video && cues.length > 0 && (
+                    <div className="flex flex-col gap-2">
+                      <span className={lbl}>Textes de la scène {i + 1}</span>
+                      <span className={`text-xs ${muted}`}>Corrige un mot si besoin. Le mot foncé est le mot mis en avant : clique sur un autre pour le changer.</span>
+                      <ol className="m-0 flex max-h-[420px] list-none flex-col gap-2 overflow-y-auto p-0">
+                        {cues.map((c, ci) => (
+                          <li key={c.id} id={`cue-${c.id}`} className={`flex flex-col gap-1.5 rounded-xl p-2 ${ci === focusCue ? "border-2 border-[var(--cacao)]" : "border border-[var(--mocha-light)]"}`}
+                            onFocusCapture={() => setFocusCue(ci)} onClick={() => setFocusCue(ci)}>
+                            <div className="flex items-center gap-2">
+                              <span className={`w-10 flex-none text-[11px] ${muted}`}>{fmtS(Math.round((cueStart(c) - f.video!.start) * 10) / 10)}</span>
+                              <input key={c.words.map((w) => w.w).join(" ")} type="text" aria-label={`Texte du sous-titre ${ci + 1}`} defaultValue={c.words.map((w) => w.w).join(" ")}
+                                onBlur={(e) => { const nc = retime(c, e.target.value); if (nc !== c) updCues(cues.map((x, j) => (j === ci ? nc : x))); }}
+                                className={`${field} min-w-0 flex-1 text-sm`} />
+                              <button type="button" aria-label={`Supprimer le sous-titre ${ci + 1}`} onClick={(e) => { e.stopPropagation(); updCues(cues.filter((_, j) => j !== ci)); setFocusCue(Math.max(0, ci - 1)); }}
+                                className="flex h-9 w-9 flex-none items-center justify-center rounded-full text-[var(--cacao)]"><X size={16} aria-hidden="true" /></button>
+                            </div>
+                            <div role="group" aria-label={`Mot mis en avant du sous-titre ${ci + 1}`} className="flex flex-wrap gap-1 pl-12">
+                              {c.words.map((w, wi) => (
+                                <button key={wi} type="button" aria-pressed={wi === c.key} onClick={() => updCues(cues.map((x, j) => (j === ci ? { ...x, key: wi } : x)))}
+                                  className={`min-h-8 rounded-full px-2.5 text-xs ${wi === c.key ? "bg-[var(--cacao)] font-bold text-[var(--ivoire)]" : "border border-[var(--mocha-light)] text-[var(--cacao)]"}`}>{w.w}</button>
+                              ))}
+                            </div>
+                          </li>
+                        ))}
+                      </ol>
+                      <div className="flex flex-wrap gap-2">
+                        {isMovable(subs.style) && cues.some((c) => c.x != null) && (
+                          <button type="button" onClick={() => updCues(cues.map((c) => ({ ...c, x: null, y: null })))} className="min-h-9 rounded-full border border-[var(--mocha)]/40 px-3 text-xs text-[var(--cacao)]">Replacer tous les sous-titres</button>
+                        )}
+                        <button type="button" onClick={() => updCues(null)} className="min-h-9 rounded-full border border-[var(--mocha)]/40 px-3 text-xs text-[var(--cacao)]">Retirer les sous-titres de cette scène</button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </details>
+            </>
           )}
         </>
       )}
