@@ -6,7 +6,7 @@ import type {
   ReferenceStyle,
   PhotoShape,
   PhotoStyle,
-  ReelClip, SubCue, SubSettings, SubStyle,
+  ReelClip, SubCue, SubSettings, SubStyle, ContentPlan, PlanPart,
   ReelScene,
   Slide,
   SlideFooter,
@@ -58,7 +58,60 @@ Pilier : ${pub.pillar}
 Objectif : ${pub.objective} (indicateur à suivre : ${KPIS[pub.objective] ?? ""})
 Accroche souhaitée : ${pub.hook || "à proposer"}
 Appel à l'action : ${pub.cta || "à proposer, adapté à l'objectif"}
-Idée de visuel : ${pub.visual_idea || "libre"}${pub.problem ? `\nProblème de sa cliente traité : ${pub.problem}` : ""}${pub.key_message ? `\nMessage clé à faire passer : ${pub.key_message}` : ""}`;
+Idée de visuel : ${pub.visual_idea || "libre"}${pub.problem ? `\nProblème de sa cliente traité : ${pub.problem}` : ""}${pub.key_message ? `\nMessage clé à faire passer : ${pub.key_message}` : ""}${planText(pub)}`;
+}
+
+const PART_NAME = { carrousel: "Slide", reel: "Scène", story: "Visuel" } as const;
+
+/** Contenu préparé par l'élève dans son cahier de bord : le studio le suit fidèlement. */
+function planText(pub: StudioPublication) {
+  const parts = pub.content?.plan?.parts ?? [];
+  if (!parts.length) return "";
+  const name = PART_NAME[pub.format] ?? "Partie";
+  const lines = parts.map((p, k) => pub.format === "reel"
+    ? `${name} ${k + 1} : texte à l'écran « ${p.title} »${p.say ? ` ; elle dit : « ${p.say} »` : ""}${p.text ? ` ; on voit : ${p.text}` : ""}`
+    : `${name} ${k + 1} : titre « ${p.title} »${p.text ? ` ; texte : « ${p.text} »` : ""}`);
+  return `
+
+CONTENU VALIDÉ PAR L'ÉLÈVE (suis-le fidèlement : même nombre de ${name.toLowerCase()}s dans le même ordre, mêmes idées et mêmes formulations ; adapte seulement la longueur au format si c'est nécessaire) :
+${lines.join("\n")}`;
+}
+
+/** Contenu préparé avant la création (gratuit) : slides, script du reel ou visuels de la story. */
+export async function generatePlan(pub: StudioPublication, settings: StudioSettings): Promise<ContentPlan> {
+  const bare = { ...pub, content: { ...pub.content, plan: null } };
+  const ask = {
+    carrousel: `Écris le contenu d'un carrousel Instagram de 5 à 7 slides, une idée par slide.
+- Slide 1 : l'accroche (titre court qui arrête le scroll, texte vide ou une phrase).
+- Slides suivantes : un titre (10 mots max) et un texte de 1 à 3 phrases courtes.
+- Dernière slide : l'appel à l'action.
+JSON : {"parts": [{"title": "...", "text": "..."}]}`,
+    reel: `Écris le script d'un Reel Instagram de 20 à 45 secondes, en 4 à 7 scènes.
+Pour chaque scène : le texte affiché à l'écran (8 mots max), ce qu'elle dit face caméra (1 ou 2 phrases naturelles, à l'oral), et ce qu'on voit (le plan à filmer, en quelques mots).
+- Scène 1 : l'accroche, dite dans les 2 premières secondes.
+- Dernière scène : l'appel à l'action.
+JSON : {"parts": [{"title": "texte à l'écran", "say": "ce qu'elle dit", "text": "ce qu'on voit"}]}`,
+    story: `Écris le contenu d'une story Instagram en 3 à 5 visuels qui se suivent.
+Pour chaque visuel : un texte principal (8 mots max) et un petit texte (10 mots max, peut être vide). Termine par une interaction ou l'appel à l'action.
+JSON : {"parts": [{"title": "...", "text": "..."}]}`,
+  }[pub.format];
+  const out = await askJson<{ parts?: unknown }>(system(settings), `${brief(bare)}\n\n${ask}`, 2000);
+  const plan = cleanPlan(out);
+  if (!plan) throw new GenerationError("Le contenu n'a pas pu être écrit. Réessaie dans un instant.");
+  return plan;
+}
+
+export function cleanPlan(raw: unknown): ContentPlan | null {
+  const r = (raw ?? {}) as { parts?: unknown };
+  if (!Array.isArray(r.parts)) return null;
+  const parts = r.parts.slice(0, 12).map((p) => {
+    const o = (p ?? {}) as Record<string, unknown>;
+    const part: PlanPart = { title: str(o.title, 200), text: str(o.text, 600) };
+    const say = str(o.say, 600);
+    if (say) part.say = say;
+    return part;
+  }).filter((p) => p.title || p.text || p.say);
+  return parts.length ? { parts } : null;
 }
 
 export async function askJson<T>(sys: string, content: Anthropic.MessageParam["content"], maxTokens = 2500): Promise<T> {

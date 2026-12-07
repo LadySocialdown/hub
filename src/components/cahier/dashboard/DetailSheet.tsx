@@ -6,11 +6,12 @@ import { ArrowRightLeft, Archive, Sparkles, Wand2, X } from "lucide-react";
 import { field, muted, textarea } from "@/components/studio/ui";
 import { DAY_NAMES, FORMAT_LABEL, MONTH_NAMES, OBJECTIVES, kpiFor, parseDate } from "@/lib/studio/constants";
 import { STATUS_STYLE } from "@/lib/studio/theme";
-import type { StudioPillar, StudioPublication } from "@/types/studio";
+import type { PublicationContent, StudioPillar, StudioPublication } from "@/types/studio";
+import { ContentSection } from "./ContentSection";
 
 type Patch = Partial<Pick<StudioPublication, "title" | "hook" | "cta" | "visual_idea" | "pillar" | "objective" | "format" | "problem" | "key_message">>;
 
-export function DetailSheet({ pub, pillars, problems, messages, busy, onClose, onPatch, onSwapIdea, onMove, onReserve }: {
+export function DetailSheet({ pub, pillars, problems, messages, busy, onClose, onPatch, onContent, onSwapIdea, onMove, onReserve }: {
   pub: StudioPublication;
   pillars: StudioPillar[];
   problems: string[];
@@ -18,6 +19,7 @@ export function DetailSheet({ pub, pillars, problems, messages, busy, onClose, o
   busy: string | null;
   onClose: () => void;
   onPatch: (patch: Patch) => void;
+  onContent: (content: PublicationContent, save: boolean) => void;
   onSwapIdea: () => void;
   onMove: () => void;
   onReserve: () => void;
@@ -107,6 +109,7 @@ export function DetailSheet({ pub, pillars, problems, messages, busy, onClose, o
         {text("hook", "Accroche", 2)}
         {text("visual_idea", "Idée de visuel", 3)}
         {text("cta", "Appel à l'action", 2)}
+        <ContentSection pub={pub} onContent={onContent} />
         <div className="flex flex-wrap gap-3">
           {select("pillar", "Pilier", pillars.map((p) => ({ value: p.name, label: p.name })))}
           {select("format", "Format", (["carrousel", "story", "reel"] as const).map((f) => ({ value: f, label: FORMAT_LABEL[f] })), !toCreate)}

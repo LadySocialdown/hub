@@ -40,7 +40,7 @@ export async function POST(req: Request) {
       const { error } = await supabase
         .from("studio_publications")
         .update({
-          content: { slides: out.slides },
+          content: { slides: out.slides, plan: pub.content?.plan ?? null },
           caption: out.caption,
           hashtags: out.hashtags,
           alt_text: out.alt_text,
@@ -57,7 +57,7 @@ export async function POST(req: Request) {
       const { error } = await supabase
         .from("studio_publications")
         .update({
-          content: { scenes: out.scenes },
+          content: { scenes: out.scenes, plan: pub.content?.plan ?? null },
           caption: out.caption,
           hashtags: out.hashtags,
           hook: pub.hook || out.scenes[0]?.title || "",
@@ -71,7 +71,7 @@ export async function POST(req: Request) {
       await consumeCredits(userId, out.frames.length, pub.id, `Story (${out.frames.length} visuels)`);
       const { error } = await supabase
         .from("studio_publications")
-        .update({ content: { frames: out.frames }, status: "a_relire", updated_at: new Date().toISOString() })
+        .update({ content: { frames: out.frames, plan: pub.content?.plan ?? null }, status: "a_relire", updated_at: new Date().toISOString() })
         .eq("id", pub.id);
       if (error) throw new Error(error.message);
     }

@@ -4,7 +4,7 @@ import { parcoursOf } from "@/lib/cahier/plan";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { KPIS, MAX_FRAMES, MAX_SCENES, MAX_SLIDES, OBJECTIVES } from "@/lib/studio/constants";
 import { InsufficientCreditsError, consumeCredits, creditsUsedFor } from "@/lib/studio/credits";
-import { cleanFrame, cleanFooter, cleanScene, cleanSlide, cleanSubs } from "@/lib/studio/generate";
+import { cleanFrame, cleanFooter, cleanPlan, cleanScene, cleanSlide, cleanSubs } from "@/lib/studio/generate";
 import { getPublication } from "@/lib/studio/publications";
 import type { StudioPublication } from "@/types/studio";
 
@@ -38,6 +38,10 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     patch.kpi = KPIS[b.objective];
     patch.parcours = parcoursOf(b.objective);
   }
+  // Contenu préparé dans le cahier de bord, avant la création.
+  if (b.content && pub.status === "a_creer" && "plan" in b.content) {
+    patch.content = { ...pub.content, plan: cleanPlan(b.content.plan) };
+  }
   if (b.content && pub.status !== "a_creer") {
     if (pub.format === "carrousel" && Array.isArray(b.content.slides)) {
       const slides = b.content.slides.slice(0, MAX_SLIDES).map((s) => cleanSlide(s as unknown as Record<string, unknown>, s));
@@ -50,6 +54,8 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       patch.content = { scenes, subtitles: cleanSubs(b.content.subtitles) };
     }
   }
+  // Le script préparé reste disponible après la création (pour le tournage d'un reel).
+  if (patch.content && pub.status !== "a_creer" && pub.content?.plan) patch.content.plan = pub.content.plan;
   if (Array.isArray(b.export_urls)) patch.export_urls = b.export_urls.filter((u) => typeof u === "string").slice(0, 10);
   if (typeof b.status === "string" && STATUSES.includes(b.status) && pub.status !== "a_creer") patch.status = b.status;
 

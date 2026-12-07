@@ -134,7 +134,16 @@ export type SubCue = { id: string; words: SubWord[]; key: number; x?: number | n
 export type SubSettings = { style: SubStyle; color?: string | null; size: number; pos: "haut" | "milieu" | "bas"; quotes: boolean };
 export const DEFAULT_SUBS: SubSettings = { style: "contour", color: null, size: 1, pos: "bas", quotes: true };
 
+/**
+ * Contenu préparé dans le cahier de bord, avant la création dans le studio :
+ * une partie par slide (carrousel), par scène (reel) ou par visuel (story).
+ * Reel : title = texte à l'écran, say = ce que l'élève dit, text = ce qu'on voit.
+ */
+export type PlanPart = { title: string; text: string; say?: string };
+export type ContentPlan = { parts: PlanPart[] };
+
 export type PublicationContent = {
+  plan?: ContentPlan | null;
   slides?: Slide[];
   frames?: StoryFrame[];
   scenes?: ReelScene[];

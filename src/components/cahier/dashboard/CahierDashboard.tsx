@@ -327,6 +327,7 @@ export function CahierDashboard({ month, today, nextMonth, settings, initialMont
           busy={busy}
           onClose={() => setSelected(null)}
           onPatch={(patch) => patchPub(selectedPub.id, patch)}
+          onContent={(content, save) => (save ? patchPub(selectedPub.id, { content }) : setPubs((list) => list.map((p) => (p.id === selectedPub.id ? { ...p, content } : p))))}
           onSwapIdea={() => swapIdea(selectedPub.id)}
           onMove={() => { setPlacing({ kind: "pub", id: selectedPub.id, title: selectedPub.title }); setSelected(null); document.getElementById("t-cal")?.scrollIntoView({ behavior: "smooth" }); }}
           onReserve={() => reserve(selectedPub.id)}
