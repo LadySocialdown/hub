@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
+import { FounderViewToggle } from "@/components/studio/FounderViewToggle";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarRange, FileDown, RefreshCw, Settings, Sparkles, Wand2 } from "lucide-react";
@@ -255,6 +256,12 @@ export function CahierDashboard({ month, today, nextMonth, settings, initialMont
             {balance.unlimited
               ? <p className="m-0 text-sm"><b>Crédits illimités</b> : compte fondatrice.</p>
               : <p className="m-0 text-sm"><b>{balance.total}</b> crédit{balance.total > 1 ? "s" : ""} disponible{balance.total > 1 ? "s" : ""}, dont {balance.monthly} de ton abonnement.</p>}
+            {balance.founder && (
+              <div className="flex flex-col items-start gap-1.5">
+                {!balance.unlimited && <p className="m-0 text-[13px] font-bold text-[var(--cacao)]">Tu es en vue élève : les crédits sont décomptés comme pour tes élèves.</p>}
+                <FounderViewToggle unlimited={!!balance.unlimited} />
+              </div>
+            )}
             <p className={`m-0 text-[13px] ${muted}`}>Les idées du cahier de bord sont gratuites : un crédit n&apos;est utilisé qu&apos;à la création d&apos;un visuel dans le studio. Les crédits de l&apos;abonnement ne sont pas reportés d&apos;un mois sur l&apos;autre.</p>
           </section>
         </div>

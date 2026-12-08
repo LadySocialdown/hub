@@ -210,4 +210,6 @@ export type CreditBalance = {
   total: number;
   /** Compte de la fondatrice : création sans limite, aucun crédit débité. */
   unlimited?: boolean;
+  /** Compte de la fondatrice, même en « vue élève » (pour afficher le bouton de bascule). */
+  founder?: boolean;
 }

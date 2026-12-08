@@ -1,5 +1,6 @@
 import "server-only";
 import { clerkClient } from "@clerk/nextjs/server";
+import { cookies } from "next/headers";
 import { isAdminEmail } from "@/lib/auth";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { MONTHLY_CREDITS } from "@/lib/studio/constants";
@@ -32,6 +33,22 @@ export async function isFounder(userId: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/** Cookie de la « vue élève » : la fondatrice voit et utilise la plateforme comme une élève. */
+export const VIEW_COOKIE = "lsd_vue";
+
+/** Crédits illimités : compte fondatrice, sauf en vue élève. */
+export async function founderMode(userId: string): Promise<{ founder: boolean; unlimited: boolean }> {
+  const founder = await isFounder(userId);
+  if (!founder) return { founder: false, unlimited: false };
+  let eleve = false;
+  try {
+    eleve = (await cookies()).get(VIEW_COOKIE)?.value === "eleve";
+  } catch {
+    eleve = false;
+  }
+  return { founder: true, unlimited: !eleve };
 }
 
 /** Verse les 20 crédits du mois s'ils ne l'ont pas encore été (idempotent). */
@@ -92,9 +109,10 @@ function computeBalance(rows: CreditLedgerRow[]) {
 export async function getBalance(userId: string): Promise<CreditBalance> {
   await ensureMonthlyGrant(userId);
   const b = computeBalance(await loadLedger(userId));
-  const unlimited = await isFounder(userId);
+  const { founder, unlimited } = await founderMode(userId);
   return {
     unlimited,
+    founder,
     monthly: b.monthly,
     monthlyIncluded: b.monthlyIncluded,
     monthlyUsed: b.monthlyUsed,
@@ -110,7 +128,7 @@ export async function getBalance(userId: string): Promise<CreditBalance> {
  */
 export async function consumeCredits(userId: string, count: number, publicationId: string | null, reason: string) {
   if (count <= 0) return;
-  if (await isFounder(userId)) return;
+  if ((await founderMode(userId)).unlimited) return;
   await ensureMonthlyGrant(userId);
   const b = computeBalance(await loadLedger(userId));
   const available = b.monthly + b.pack;

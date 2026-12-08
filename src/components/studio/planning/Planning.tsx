@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { FounderViewToggle } from "../FounderViewToggle";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, NotebookPen, Settings } from "lucide-react";
@@ -215,8 +216,16 @@ export function Planning({
       <span className="text-xs font-bold uppercase tracking-[0.1em] text-[var(--mocha)]">Crédits</span>
       <span className="font-serif text-[46px] font-bold leading-none text-[var(--cacao)]">Illimités</span>
       <p className={`m-0 text-sm ${muted}`}>Compte fondatrice : tu crées autant de contenus que tu veux, aucun crédit n&apos;est utilisé.</p>
+      <FounderViewToggle unlimited />
     </section>
   ) : (
+    <div className="flex flex-col gap-3">
+    {balance.founder && (
+      <div className="flex flex-wrap items-center gap-3 rounded-[14px] bg-[var(--sable)] px-4 py-3">
+        <span className="text-[13px] font-bold text-[var(--cacao)]">Tu es en vue élève : les crédits sont décomptés comme pour tes élèves.</span>
+        <FounderViewToggle unlimited={false} />
+      </div>
+    )}
     <div className="grid gap-[18px] [grid-template-columns:repeat(auto-fit,minmax(280px,1fr))]">
       <section aria-label="Crédits du mois" className={`${card} flex flex-col items-start gap-3 rounded-[22px] p-7`}>
         <span className="text-xs font-bold uppercase tracking-[0.1em] text-[var(--mocha)]">Crédits du mois</span>
@@ -241,6 +250,7 @@ export function Planning({
           </p>
         </section>
       )}
+    </div>
     </div>
   );
 
