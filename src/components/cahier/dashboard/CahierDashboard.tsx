@@ -252,7 +252,9 @@ export function CahierDashboard({ month, today, nextMonth, settings, initialMont
             week={week} onWeek={(w) => { setWeek(w); weekSave.save({ week: w }); }} />
           <section aria-labelledby="t-credits" className={`${card} flex flex-col gap-2 p-6`}>
             <h2 id="t-credits" className={`${h2} text-[26px]`}>Tes crédits</h2>
-            <p className="m-0 text-sm"><b>{balance.total}</b> crédit{balance.total > 1 ? "s" : ""} disponible{balance.total > 1 ? "s" : ""}, dont {balance.monthly} de ton abonnement.</p>
+            {balance.unlimited
+              ? <p className="m-0 text-sm"><b>Crédits illimités</b> : compte fondatrice.</p>
+              : <p className="m-0 text-sm"><b>{balance.total}</b> crédit{balance.total > 1 ? "s" : ""} disponible{balance.total > 1 ? "s" : ""}, dont {balance.monthly} de ton abonnement.</p>}
             <p className={`m-0 text-[13px] ${muted}`}>Les idées du cahier de bord sont gratuites : un crédit n&apos;est utilisé qu&apos;à la création d&apos;un visuel dans le studio. Les crédits de l&apos;abonnement ne sont pas reportés d&apos;un mois sur l&apos;autre.</p>
           </section>
         </div>

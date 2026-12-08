@@ -94,7 +94,7 @@ export function Planning({
     router.refresh();
   }
 
-  const counterText = `${ready} sur ${pubs.length} contenus prêts · ${balance.monthlyUsed} crédits utilisés sur ${balance.monthlyIncluded}`;
+  const counterText = `${ready} sur ${pubs.length} contenus prêts · ${balance.unlimited ? "crédits illimités" : `${balance.monthlyUsed} crédits utilisés sur ${balance.monthlyIncluded}`}`;
   const counter = (
     <span className={`rounded-full px-3 py-1.5 text-[13px] font-bold ${done ? "bg-[var(--cacao)] text-[var(--ivoire)]" : "border border-[var(--mocha-light)] bg-white text-[var(--cacao)]"}`}>{counterText}</span>
   );
@@ -137,8 +137,8 @@ export function Planning({
         </div>
       ))}
       <div className="flex flex-[1_1_200px] flex-col gap-0.5 rounded-[14px] bg-[var(--cacao)] p-4 text-[var(--ivoire)]">
-        <span className="font-serif font-bold leading-none" style={{ fontSize: big }}>{Math.max(0, balance.total - toCreate.length)}</span>
-        <span className="text-sm">crédits restants sur {balance.monthlyIncluded} ensuite</span>
+        <span className="font-serif font-bold leading-none" style={{ fontSize: big }}>{balance.unlimited ? "∞" : Math.max(0, balance.total - toCreate.length)}</span>
+        <span className="text-sm">{balance.unlimited ? "crédits illimités (compte fondatrice)" : `crédits restants sur ${balance.monthlyIncluded} ensuite`}</span>
       </div>
     </div>
   );
@@ -210,7 +210,13 @@ export function Planning({
     </section>
   );
 
-  const creditsRow = (
+  const creditsRow = balance.unlimited ? (
+    <section aria-label="Crédits" className={`${card} flex flex-col items-start gap-3 rounded-[22px] p-7`}>
+      <span className="text-xs font-bold uppercase tracking-[0.1em] text-[var(--mocha)]">Crédits</span>
+      <span className="font-serif text-[46px] font-bold leading-none text-[var(--cacao)]">Illimités</span>
+      <p className={`m-0 text-sm ${muted}`}>Compte fondatrice : tu crées autant de contenus que tu veux, aucun crédit n&apos;est utilisé.</p>
+    </section>
+  ) : (
     <div className="grid gap-[18px] [grid-template-columns:repeat(auto-fit,minmax(280px,1fr))]">
       <section aria-label="Crédits du mois" className={`${card} flex flex-col items-start gap-3 rounded-[22px] p-7`}>
         <span className="text-xs font-bold uppercase tracking-[0.1em] text-[var(--mocha)]">Crédits du mois</span>

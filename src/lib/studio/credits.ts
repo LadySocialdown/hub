@@ -1,4 +1,6 @@
 import "server-only";
+import { clerkClient } from "@clerk/nextjs/server";
+import { isAdminEmail } from "@/lib/auth";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { MONTHLY_CREDITS } from "@/lib/studio/constants";
 import type { CreditBalance, CreditLedgerRow } from "@/types/studio";
@@ -15,6 +17,21 @@ function currentPeriod(d = new Date()) {
 
 function endOfMonth(d = new Date()) {
   return new Date(d.getFullYear(), d.getMonth() + 1, 1).toISOString();
+}
+
+/** Compte de la fondatrice (ADMIN_EMAIL) : crédits illimités. */
+const founderCache = new Map<string, boolean>();
+export async function isFounder(userId: string): Promise<boolean> {
+  if (founderCache.has(userId)) return founderCache.get(userId)!;
+  try {
+    const user = await (await clerkClient()).users.getUser(userId);
+    const email = user.emailAddresses.find((e) => e.id === user.primaryEmailAddressId)?.emailAddress;
+    const yes = isAdminEmail(email);
+    founderCache.set(userId, yes);
+    return yes;
+  } catch {
+    return false;
+  }
 }
 
 /** Verse les 20 crédits du mois s'ils ne l'ont pas encore été (idempotent). */
@@ -75,13 +92,15 @@ function computeBalance(rows: CreditLedgerRow[]) {
 export async function getBalance(userId: string): Promise<CreditBalance> {
   await ensureMonthlyGrant(userId);
   const b = computeBalance(await loadLedger(userId));
+  const unlimited = await isFounder(userId);
   return {
+    unlimited,
     monthly: b.monthly,
     monthlyIncluded: b.monthlyIncluded,
     monthlyUsed: b.monthlyUsed,
     pack: b.pack,
     packExpiries: b.lots.map((l) => ({ remaining: l.remaining, expires_at: l.expires_at })),
-    total: b.monthly + b.pack,
+    total: unlimited ? 9999 : b.monthly + b.pack,
   };
 }
 
@@ -91,6 +110,7 @@ export async function getBalance(userId: string): Promise<CreditBalance> {
  */
 export async function consumeCredits(userId: string, count: number, publicationId: string | null, reason: string) {
   if (count <= 0) return;
+  if (await isFounder(userId)) return;
   await ensureMonthlyGrant(userId);
   const b = computeBalance(await loadLedger(userId));
   const available = b.monthly + b.pack;

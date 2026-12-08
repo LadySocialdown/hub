@@ -208,4 +208,6 @@ export type CreditBalance = {
   pack: number;
   packExpiries: { remaining: number; expires_at: string }[];
   total: number;
+  /** Compte de la fondatrice : création sans limite, aucun crédit débité. */
+  unlimited?: boolean;
 }
