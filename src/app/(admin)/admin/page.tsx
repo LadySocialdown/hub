@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Users, BookOpen, Calendar, BarChart3, GraduationCap } from "lucide-react";
+import { Users, BookOpen, Calendar, BarChart3, GraduationCap, FlaskConical } from "lucide-react";
 import { requireAdminPage } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "Admin — Lady Socialdown" };
@@ -10,6 +10,7 @@ const adminLinks = [
   { href: "/admin/formation", icon: <GraduationCap size={18} />, label: "Accès formation", desc: "Octroyer l'accès Next Level / Level Up" },
   { href: "/admin/contenus", icon: <BookOpen size={18} />, label: "Contenus", desc: "Modules, outils, ressources" },
   { href: "/admin/reservations", icon: <Calendar size={18} />, label: "Réservations", desc: "Vue globale des sessions coaching" },
+  { href: "/admin/beta", icon: <FlaskConical size={18} />, label: "Bêta testeuses", desc: "Accès bêta, invitations et avis reçus" },
   { href: "/admin/instagram", icon: <BarChart3 size={18} />, label: "Instagram", desc: "Analyse automatisée @ladysocialdown" },
 ];
 

@@ -663,6 +663,18 @@ export interface Database {
         Update: Partial<import("./cahier").CahierIdea>;
         Relationships: [];
       };
+      beta_testers: {
+        Row: import("@/lib/beta").BetaTester;
+        Insert: Partial<import("@/lib/beta").BetaTester> & { email: string; until: string };
+        Update: Partial<import("@/lib/beta").BetaTester>;
+        Relationships: [];
+      };
+      feedback: {
+        Row: import("@/lib/beta").Feedback;
+        Insert: Partial<import("@/lib/beta").Feedback> & { user_id: string; kind: import("@/lib/beta").FeedbackKind; message: string };
+        Update: Partial<import("@/lib/beta").Feedback>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
