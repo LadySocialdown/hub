@@ -58,7 +58,17 @@ Pilier : ${pub.pillar}
 Objectif : ${pub.objective} (indicateur à suivre : ${KPIS[pub.objective] ?? ""})
 Accroche souhaitée : ${pub.hook || "à proposer"}
 Appel à l'action : ${pub.cta || "à proposer, adapté à l'objectif"}
-Idée de visuel : ${pub.visual_idea || "libre"}${pub.problem ? `\nProblème de sa cliente traité : ${pub.problem}` : ""}${pub.key_message ? `\nMessage clé à faire passer : ${pub.key_message}` : ""}${planText(pub)}`;
+Idée de visuel : ${pub.visual_idea || "libre"}${pub.problem ? `\nProblème de sa cliente traité : ${pub.problem}` : ""}${pub.key_message ? `\nMessage clé à faire passer : ${pub.key_message}` : ""}${planText(pub)}${derivedText(pub)}`;
+}
+
+/** Déclinaison : le contenu d'origine à reprendre dans ce nouveau format. */
+function derivedText(pub: StudioPublication) {
+  const t = pub.content?.derived_text?.trim();
+  if (!t) return "";
+  return `
+
+CONTENU D'ORIGINE À DÉCLINER (reprends les mêmes idées, le même message et ses meilleures formulations, en les adaptant au format demandé ; n'invente pas de nouveau sujet) :
+${t}`;
 }
 
 const PART_NAME = { carrousel: "Slide", reel: "Scène", story: "Visuel" } as const;

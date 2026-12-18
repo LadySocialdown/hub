@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronLeft, NotebookPen } from "lucide-react";
+import { ChevronLeft, NotebookPen, Layers } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DAY_NAMES, DAY_SHORT, MONTH_NAMES, OBJECTIVES, kpiFor, parseDate } from "@/lib/studio/constants";
 import { pillarColor } from "@/lib/studio/theme";
@@ -99,6 +99,12 @@ function CahierLink({ pub }: { pub: StudioPublication }) {
         <NotebookPen size={14} aria-hidden="true" />
         Voir dans mon cahier de bord
       </Link>
+      {pub.status !== "a_creer" && (
+        <Link href={`/dashboard/studio/decliner/${pub.id}`} className="inline-flex min-h-9 items-center gap-1.5 font-bold text-[var(--cacao)] underline">
+          <Layers size={14} aria-hidden="true" />
+          Décliner en d&apos;autres formats
+        </Link>
+      )}
       {brief && <span className="text-[var(--mocha)]">{brief}</span>}
     </div>
   );

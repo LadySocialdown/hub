@@ -144,6 +144,8 @@ export type ContentPlan = { parts: PlanPart[] };
 
 export type PublicationContent = {
   plan?: ContentPlan | null;
+  /** Déclinaison : le contenu d'origine (texte), que le studio reprend dans un autre format. */
+  derived_text?: string | null;
   slides?: Slide[];
   frames?: StoryFrame[];
   scenes?: ReelScene[];

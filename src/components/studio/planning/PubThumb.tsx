@@ -2,6 +2,7 @@ import { Play, Video } from "lucide-react";
 import { FORMAT_LABEL } from "@/lib/studio/constants";
 import { slideTones, storyTones, titleCss, type Look } from "@/lib/studio/look";
 import { FORMAT_BADGE } from "@/lib/studio/theme";
+import { plain } from "../render/RichText";
 import type { StudioPublication } from "@/types/studio";
 
 const RATIO: Record<string, string> = { reel: "9 / 16", story: "9 / 16", carrousel: "4 / 5" };
@@ -40,7 +41,7 @@ export function PubThumb({ pub, look, on, onClick, appear }: { pub: StudioPublic
       ) : (
         <span style={{ width: "100%", aspectRatio: RATIO[pub.format], maxHeight: 150, boxSizing: "border-box", borderRadius: 10, padding: 8, display: "flex", flexDirection: "column", gap: 4, overflow: "hidden", background: t[0], color: t[1] }}>
           <span style={{ fontSize: 8, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: t[2] }}>{kicker}</span>
-          <span style={{ ...titleCss(pub.style, look, 13) }}>{title}</span>
+          <span style={{ ...titleCss(pub.style, look, 13) }}>{plain(title)}</span>
           {isReel && (
             <span aria-hidden="true" style={{ marginTop: "auto", alignSelf: "center", width: 30, height: 30, borderRadius: 999, background: "rgba(251,247,240,0.9)", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <Play size={12} fill={look.colors.principale} color={look.colors.principale} />
