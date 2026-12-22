@@ -201,7 +201,22 @@ export type CreditLedgerRow = {
   lot_id: string | null;
   expires_at: string | null;
   created_at: string;
+  /** Paiement Stripe d'un pack (migration 016). */
+  stripe_session_id?: string | null;
 }
+
+/** Client et abonnement Stripe d'une élève (migration 016). */
+export type StudioBilling = {
+  user_id: string;
+  stripe_customer_id: string;
+  stripe_sub_id: string | null;
+  status: string | null;
+  period_start: string | null;
+  period_end: string | null;
+  cancel_at_period_end: boolean;
+  price_cents: number | null;
+  updated_at: string;
+};
 
 export type CreditBalance = {
   monthly: number;
@@ -210,6 +225,12 @@ export type CreditBalance = {
   pack: number;
   packExpiries: { remaining: number; expires_at: string }[];
   total: number;
+  /** Date du prochain versement de crédits, ou null s'il n'y en a pas de prévu. */
+  renewsAt: string | null;
+  /** Les crédits du mois sont inclus (abonnement, bêta, ou vente pas encore ouverte). */
+  entitled: boolean;
+  /** Les écrans d'abonnement sont visibles. */
+  billing: boolean;
   /** Compte de la fondatrice : création sans limite, aucun crédit débité. */
   unlimited?: boolean;
   /** Compte de la fondatrice, même en « vue élève » (pour afficher le bouton de bascule). */

@@ -663,6 +663,12 @@ export interface Database {
         Update: Partial<import("./cahier").CahierIdea>;
         Relationships: [];
       };
+      studio_billing: {
+        Row: import("./studio").StudioBilling;
+        Insert: Partial<import("./studio").StudioBilling> & { user_id: string; stripe_customer_id: string };
+        Update: Partial<import("./studio").StudioBilling>;
+        Relationships: [];
+      };
       beta_testers: {
         Row: import("@/lib/beta").BetaTester;
         Insert: Partial<import("@/lib/beta").BetaTester> & { email: string; until: string };

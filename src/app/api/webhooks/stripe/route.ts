@@ -4,6 +4,7 @@ import { Resend } from "resend";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { pushPreinscriptionToSystemeIo } from "@/lib/systemeio";
 import { grantFormationAccess } from "@/lib/formation/grant";
+import { fulfillStudioCheckout, syncSubscription } from "@/lib/studio/billing";
 
 const SYSTEME_IO_TAG_NAME = "Préinscrite Petite Académie";
 
@@ -204,6 +205,9 @@ export async function POST(req: NextRequest) {
         break;
       }
 
+      // Studio : en cas d'échec, l'erreur remonte et Stripe renvoie l'événement.
+      if (await fulfillStudioCheckout(session)) break;
+
       const userId = session.metadata?.clerk_user_id;
       if (!userId) break;
 
@@ -225,9 +229,20 @@ export async function POST(req: NextRequest) {
       break;
     }
 
+    // Moyens de paiement différés : le pack est crédité quand l'argent arrive.
+    case "checkout.session.async_payment_succeeded": {
+      await fulfillStudioCheckout(event.data.object as Stripe.Checkout.Session);
+      break;
+    }
+
     case "customer.subscription.updated":
     case "customer.subscription.deleted": {
       const sub = event.data.object as Stripe.Subscription;
+      // Les événements peuvent arriver dans le désordre : on relit l'état actuel.
+      if (sub.metadata?.type === "studio_abonnement") {
+        await syncSubscription(await stripe.subscriptions.retrieve(sub.id));
+        break;
+      }
       const status = sub.status as "active" | "past_due" | "canceled" | "trialing";
 
       await supabase.from("subscriptions")

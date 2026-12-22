@@ -2,6 +2,8 @@ import "server-only";
 import { clerkClient } from "@clerk/nextjs/server";
 import { cookies } from "next/headers";
 import { isAdminEmail } from "@/lib/auth";
+import { getBetaStatus } from "@/lib/beta";
+import { billingEnabled, billingVisible, getFreshBilling, isActive } from "@/lib/studio/billing";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { MONTHLY_CREDITS } from "@/lib/studio/constants";
 import type { CreditBalance, CreditLedgerRow } from "@/types/studio";
@@ -51,10 +53,33 @@ export async function founderMode(userId: string): Promise<{ founder: boolean; u
   return { founder: true, unlimited: !eleve };
 }
 
+/** Période de crédits en cours. `renews` : 20 nouveaux crédits sont prévus à la fin. */
+type CreditPeriod = { key: string; end: string; entitled: boolean; renews: boolean };
+
+/**
+ * Qui reçoit les crédits du mois : tout le monde tant que la vente n'est pas ouverte,
+ * puis les abonnées (à la date de leur paiement), les bêta testeuses et la fondatrice
+ * (au 1er du mois).
+ */
+async function creditPeriod(userId: string): Promise<CreditPeriod> {
+  const calendar = { key: currentPeriod(), end: endOfMonth(), entitled: true, renews: true };
+  if (!billingEnabled()) return calendar;
+  const b = await getFreshBilling(userId);
+  if (b && isActive(b) && b.period_start && b.period_end) {
+    return { key: b.period_start.slice(0, 10), end: b.period_end, entitled: true, renews: !b.cancel_at_period_end };
+  }
+  if (await isFounder(userId)) return calendar;
+  const beta = await getBetaStatus(userId);
+  if (beta.beta) return { ...calendar, renews: !!beta.until && beta.until >= calendar.end.slice(0, 10) };
+  return { ...calendar, entitled: false, renews: false };
+}
+
 /** Verse les 20 crédits du mois s'ils ne l'ont pas encore été (idempotent). */
-export async function ensureMonthlyGrant(userId: string) {
+export async function ensureMonthlyGrant(userId: string): Promise<CreditPeriod> {
+  const p = await creditPeriod(userId);
+  if (!p.entitled) return p;
   const supabase = createServerSupabaseClient();
-  const period = currentPeriod();
+  const period = p.key;
   const { data } = await supabase
     .from("studio_credit_ledger")
     .select("id")
@@ -63,17 +88,18 @@ export async function ensureMonthlyGrant(userId: string) {
     .eq("period", period)
     .gt("delta", 0)
     .limit(1);
-  if (data && data.length) return;
+  if (data && data.length) return p;
   const { error } = await supabase.from("studio_credit_ledger").insert({
     user_id: userId,
     delta: MONTHLY_CREDITS,
     bucket: "mensuel",
     reason: "Crédits du mois",
     period,
-    expires_at: endOfMonth(),
+    expires_at: p.end,
   });
   // 23505 : déjà versé par une requête concurrente.
   if (error && error.code !== "23505") throw new Error(error.message);
+  return p;
 }
 
 async function loadLedger(userId: string): Promise<CreditLedgerRow[]> {
@@ -87,8 +113,8 @@ async function loadLedger(userId: string): Promise<CreditLedgerRow[]> {
   return (data ?? []) as CreditLedgerRow[];
 }
 
-function computeBalance(rows: CreditLedgerRow[]) {
-  const period = currentPeriod();
+function computeBalance(rows: CreditLedgerRow[], p: CreditPeriod) {
+  const period = p.key;
   const now = Date.now();
   const monthlyRows = rows.filter((r) => r.bucket === "mensuel" && r.period === period);
   const monthlyGranted = monthlyRows.filter((r) => r.delta > 0).reduce((a, r) => a + r.delta, 0);
@@ -103,12 +129,12 @@ function computeBalance(rows: CreditLedgerRow[]) {
     .sort((a, b) => (a.expires_at < b.expires_at ? -1 : 1));
   const monthly = Math.max(0, monthlyGranted - monthlyUsed);
   const pack = lots.reduce((a, l) => a + l.remaining, 0);
-  return { monthly, monthlyUsed, monthlyIncluded: monthlyGranted || MONTHLY_CREDITS, lots, pack, period };
+  return { monthly, monthlyUsed, monthlyIncluded: monthlyGranted || (p.entitled ? MONTHLY_CREDITS : 0), lots, pack, period };
 }
 
 export async function getBalance(userId: string): Promise<CreditBalance> {
-  await ensureMonthlyGrant(userId);
-  const b = computeBalance(await loadLedger(userId));
+  const p = await ensureMonthlyGrant(userId);
+  const b = computeBalance(await loadLedger(userId), p);
   const { founder, unlimited } = await founderMode(userId);
   return {
     unlimited,
@@ -119,6 +145,9 @@ export async function getBalance(userId: string): Promise<CreditBalance> {
     pack: b.pack,
     packExpiries: b.lots.map((l) => ({ remaining: l.remaining, expires_at: l.expires_at })),
     total: unlimited ? 9999 : b.monthly + b.pack,
+    renewsAt: p.renews ? p.end : null,
+    entitled: p.entitled,
+    billing: billingVisible(),
   };
 }
 
@@ -129,8 +158,7 @@ export async function getBalance(userId: string): Promise<CreditBalance> {
 export async function consumeCredits(userId: string, count: number, publicationId: string | null, reason: string) {
   if (count <= 0) return;
   if ((await founderMode(userId)).unlimited) return;
-  await ensureMonthlyGrant(userId);
-  const b = computeBalance(await loadLedger(userId));
+  const b = computeBalance(await loadLedger(userId), await ensureMonthlyGrant(userId));
   const available = b.monthly + b.pack;
   if (available < count) throw new InsufficientCreditsError(count, available);
 

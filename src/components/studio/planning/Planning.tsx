@@ -8,6 +8,7 @@ import { ChevronLeft, ChevronRight, NotebookPen, Settings } from "lucide-react";
 import { DAY_SHORT, DAY_NAMES, FORMAT_LABEL, MONTH_NAMES, OBJECTIVES, PLANNING_LANES, parseDate } from "@/lib/studio/constants";
 import { pillarColor, STATUS_STYLE } from "@/lib/studio/theme";
 import type { CreditBalance, StudioFormat, StudioPublication, StudioSettings } from "@/types/studio";
+import { dayMonth } from "@/lib/studio/offers";
 import { CreditsDialog } from "../CreditsDialog";
 import { FontLoader } from "../FontLoader";
 import { useIsMobile } from "../editor/common";
@@ -230,7 +231,8 @@ export function Planning({
       <section aria-label="Crédits du mois" className={`${card} flex flex-col items-start gap-3 rounded-[22px] p-7`}>
         <span className="text-xs font-bold uppercase tracking-[0.1em] text-[var(--mocha)]">Crédits du mois</span>
         <span className="font-serif text-[46px] font-bold leading-none text-[var(--cacao)]">{balance.monthly}</span>
-        <p className={`m-0 text-sm ${muted}`}>crédits restants sur {balance.monthlyIncluded} ce mois-ci. Ils se renouvellent le 1er de chaque mois.</p>
+        <p className={`m-0 text-sm ${muted}`}>{balance.entitled ? `crédits restants sur ${balance.monthlyIncluded} ce mois-ci.${balance.renewsAt ? ` Ils se renouvellent le ${dayMonth(balance.renewsAt)}.` : ""}` : "Abonne-toi pour recevoir 20 crédits chaque mois."}</p>
+        {balance.billing && <Link href="/dashboard/studio/abonnement" className="text-sm font-bold text-[var(--cacao)] underline">Mon abonnement</Link>}
       </section>
       {balance.pack === 0 ? (
         <section aria-label="Aucun pack de crédits" className={`${card} flex flex-col items-start gap-3 rounded-[22px] p-7`}>
