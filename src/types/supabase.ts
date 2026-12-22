@@ -683,6 +683,8 @@ export interface Database {
       };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      transfer_user: { Args: { old_id: string; new_id: string }; Returns: undefined };
+    };
   };
 }

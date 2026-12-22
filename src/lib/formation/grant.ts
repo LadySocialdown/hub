@@ -1,4 +1,5 @@
 import { clerkClient } from "@clerk/nextjs/server";
+import { saveAccount } from "@/lib/account";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { GrantedBy } from "@/types/supabase";
 import { APP_ORIGIN, type FormationCourseSlug } from "./constants";
@@ -43,10 +44,7 @@ export async function grantFormationAccess(params: {
     // en place (ou une synchro manquée) peut exister côté Clerk sans exister ici. On se
     // resynchronise nous-mêmes pour ne pas dépendre de l'ordre d'exécution du webhook.
     const name = [existingUser.firstName, existingUser.lastName].filter(Boolean).join(" ") || null;
-    const { error: userSyncError } = await supabase
-      .from("users")
-      .upsert({ id: existingUser.id, email, name }, { onConflict: "id" });
-    if (userSyncError) throw userSyncError;
+    await saveAccount({ id: existingUser.id, email, name });
 
     const { error } = await supabase
       .from("course_enrollments")

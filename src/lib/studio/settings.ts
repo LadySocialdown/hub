@@ -1,4 +1,5 @@
 import "server-only";
+import { ensureAccount } from "@/lib/account";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { DEFAULT_PILLARS } from "@/lib/studio/constants";
 import type { StudioSettings } from "@/types/studio";
@@ -29,6 +30,7 @@ export function defaultSettings(userId: string): StudioSettings {
 }
 
 export async function getSettings(userId: string): Promise<StudioSettings | null> {
+  await ensureAccount(userId);
   const supabase = createServerSupabaseClient();
   const { data, error } = await supabase.from("studio_settings").select("*").eq("user_id", userId).maybeSingle();
   if (error) throw new Error(error.message);

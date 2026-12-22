@@ -1,5 +1,6 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
+import { ensureAccount } from "@/lib/account";
 
 export type UserRole = "user" | "admin";
 
@@ -23,6 +24,7 @@ export async function getAuthUser() {
 export async function requireAuth() {
   const user = await getAuthUser();
   if (!user) throw new Error("Unauthorized");
+  await ensureAccount(user.userId);
   return user;
 }
 
