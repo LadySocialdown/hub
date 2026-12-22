@@ -229,6 +229,8 @@ export type CreditBalance = {
   renewsAt: string | null;
   /** Les crédits du mois sont inclus (abonnement, bêta, ou vente pas encore ouverte). */
   entitled: boolean;
+  /** Élève en essai : crédits offerts une fois, pas encore d'abonnement. */
+  trial: boolean;
   /** Les écrans d'abonnement sont visibles. */
   billing: boolean;
   /** Compte de la fondatrice : création sans limite, aucun crédit débité. */

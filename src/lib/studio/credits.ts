@@ -2,10 +2,10 @@ import "server-only";
 import { clerkClient } from "@clerk/nextjs/server";
 import { cookies } from "next/headers";
 import { isAdminEmail } from "@/lib/auth";
-import { getBetaStatus } from "@/lib/beta";
+import { getBetaStatus, primaryEmail } from "@/lib/beta";
 import { billingEnabled, billingVisible, getFreshBilling, isActive } from "@/lib/studio/billing";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { MONTHLY_CREDITS } from "@/lib/studio/constants";
+import { MONTHLY_CREDITS, PACK_VALIDITY_MONTHS, TRIAL_CREDITS } from "@/lib/studio/constants";
 import type { CreditBalance, CreditLedgerRow } from "@/types/studio";
 
 export class InsufficientCreditsError extends Error {
@@ -54,7 +54,7 @@ export async function founderMode(userId: string): Promise<{ founder: boolean; u
 }
 
 /** Période de crédits en cours. `renews` : 20 nouveaux crédits sont prévus à la fin. */
-type CreditPeriod = { key: string; end: string; entitled: boolean; renews: boolean };
+type CreditPeriod = { key: string; end: string; entitled: boolean; renews: boolean; trial?: boolean };
 
 /**
  * Qui reçoit les crédits du mois : tout le monde tant que la vente n'est pas ouverte,
@@ -71,7 +71,39 @@ async function creditPeriod(userId: string): Promise<CreditPeriod> {
   if (await isFounder(userId)) return calendar;
   const beta = await getBetaStatus(userId);
   if (beta.beta) return { ...calendar, renews: !!beta.until && beta.until >= calendar.end.slice(0, 10) };
-  return { ...calendar, entitled: false, renews: false };
+  // L'essai est réservé aux élèves qui n'ont jamais eu d'abonnement ni d'accès bêta.
+  const trial = !b?.stripe_sub_id && !beta.until && (await ensureTrial(userId));
+  return { ...calendar, entitled: false, renews: false, trial };
+}
+
+/** Élève d'une formation ou d'un mentorat (accès ouvert, ou dossier CPF financé). */
+async function isStudent(userId: string): Promise<boolean> {
+  const supabase = createServerSupabaseClient();
+  const { data, error } = await supabase.from("course_enrollments").select("id").eq("user_id", userId).limit(1);
+  if (error) throw new Error(error.message);
+  if (data?.length) return true;
+  const email = await primaryEmail(userId);
+  if (!email) return false;
+  const { data: cpf } = await supabase.from("cpf_students").select("id").eq("email", email).in("statut_dossier", ["valide", "termine"]).limit(1);
+  return !!cpf?.length;
+}
+
+/** Verse les crédits d'essai d'une élève, une seule fois dans la vie du compte. */
+async function ensureTrial(userId: string): Promise<boolean> {
+  const supabase = createServerSupabaseClient();
+  // La clé unique des paiements garantit aussi le versement unique de l'essai.
+  const key = `essai_${userId}`;
+  const { data } = await supabase.from("studio_credit_ledger").select("id").eq("stripe_session_id", key).limit(1);
+  if (data?.length) return true;
+  if (!(await isStudent(userId))) return false;
+  const expires = new Date();
+  expires.setMonth(expires.getMonth() + PACK_VALIDITY_MONTHS);
+  const { error } = await supabase.from("studio_credit_ledger").insert({
+    user_id: userId, delta: TRIAL_CREDITS, bucket: "pack", reason: "Crédits d'essai offerts",
+    expires_at: expires.toISOString(), stripe_session_id: key,
+  });
+  if (error && error.code !== "23505") throw new Error(error.message);
+  return true;
 }
 
 /** Verse les 20 crédits du mois s'ils ne l'ont pas encore été (idempotent). */
@@ -147,6 +179,7 @@ export async function getBalance(userId: string): Promise<CreditBalance> {
     total: unlimited ? 9999 : b.monthly + b.pack,
     renewsAt: p.renews ? p.end : null,
     entitled: p.entitled,
+    trial: !!p.trial,
     billing: billingVisible(),
   };
 }

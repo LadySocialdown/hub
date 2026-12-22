@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { MONTHLY_CREDITS } from "@/lib/studio/constants";
+import { MONTHLY_CREDITS, TRIAL_CREDITS } from "@/lib/studio/constants";
 import { PACKS, dayMonth, euros } from "@/lib/studio/offers";
 import { useBilling } from "./abonnement/useBilling";
 import { choice, muted, smallTitle } from "./ui";
 
-type Info = { enabled: boolean; entitled: boolean; renewsAt: string | null; included: number };
+type Info = { enabled: boolean; entitled: boolean; trial: boolean; left: number; renewsAt: string | null; included: number };
 
 /** Écran « Plus de crédits » (CreditsEpuises) : acheter un pack, s'abonner ou attendre. */
 export function CreditsDialog({
@@ -63,11 +63,11 @@ export function CreditsDialog({
             <div className="flex flex-col gap-1.5">
               <span className={smallTitle}>{needsPlan ? "Le Studio" : "Plus de crédits"}</span>
               <h1 className="m-0 font-serif text-[34px] font-semibold leading-[1.05] text-[var(--cacao)] sm:text-[40px]">
-                {needsPlan ? <>Abonne-toi pour <span className="font-medium italic">créer</span></> : <>Ajoute des crédits <span className="font-medium italic">à ton mois</span></>}
+                {needsPlan && info.trial && !info.left ? <>Ton essai <span className="font-medium italic">est terminé</span></> : needsPlan ? <>Abonne-toi pour <span className="font-medium italic">créer</span></> : <>Ajoute des crédits <span className="font-medium italic">à ton mois</span></>}
               </h1>
               <p className={`m-0 text-[15px] ${muted}`}>
                 {needsPlan
-                  ? `Pour créer « ${title} », il te faut un abonnement au studio : ${MONTHLY_CREDITS} crédits par mois, sans engagement.`
+                  ? `${info.trial ? (info.left ? `Il te reste ${info.left} crédit${info.left > 1 ? "s" : ""} d'essai. ` : `Tu as utilisé tes ${TRIAL_CREDITS} crédits d'essai. `) : ""}Pour créer « ${title} », il te faut un abonnement au studio : ${MONTHLY_CREDITS} crédits par mois, sans engagement.`
                   : `Pour créer « ${title} », ajoute des crédits${renew ? ` ou attends le renouvellement du ${renew}, dans ${days} jour${days > 1 ? "s" : ""}` : ""}.`}
               </p>
             </div>

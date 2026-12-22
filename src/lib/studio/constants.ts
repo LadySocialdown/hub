@@ -1,6 +1,8 @@
 import type { SlideLayout, StickerKind, StudioFormat, StudioStyleId } from "@/types/studio";
 
 export const MONTHLY_CREDITS = 20;
+/** Crédits offerts une seule fois aux élèves des formations et mentorats, avant l'abonnement. */
+export const TRIAL_CREDITS = 10;
 export const FREE_REWRITES = 2;
 export const MAX_SLIDES = 10;
 export const MIN_SLIDES = 2;

@@ -10,7 +10,7 @@ export async function GET() {
   const { userId } = await auth();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const b = await getBalance(userId);
-  return NextResponse.json({ enabled: billingEnabled(), entitled: b.entitled, renewsAt: b.renewsAt, included: b.monthlyIncluded });
+  return NextResponse.json({ enabled: billingEnabled(), entitled: b.entitled, trial: b.trial, left: b.total, renewsAt: b.renewsAt, included: b.monthlyIncluded });
 }
 
 /** Ouvre la page de paiement ou de gestion de Stripe. */

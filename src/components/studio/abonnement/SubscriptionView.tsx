@@ -56,9 +56,9 @@ export function SubscriptionView({ enabled, balance, billing, beta, usage, invoi
               )}
             </div>
             <div className="flex flex-col gap-2.5 rounded-[20px] border border-[var(--mocha-light)] bg-[var(--ivoire)] p-[22px]">
-              <span className={`${eyebrow} text-[var(--mocha)]`}>Crédits de packs</span>
+              <span className={`${eyebrow} text-[var(--mocha)]`}>{balance.trial ? "Crédits d'essai" : "Crédits de packs"}</span>
               <span className="font-serif text-[46px] font-bold leading-none text-[var(--cacao)]">{balance.pack}</span>
-              <span className={`text-[13px] ${muted}`}>{balance.pack ? `Valables : ${expiries}. Utilisés après tes crédits du mois.` : "Un pack sert pour un lancement ou un mois chargé."}</span>
+              <span className={`text-[13px] ${muted}`}>{balance.trial ? (balance.pack ? `Offerts pour tester le studio. Valables : ${expiries}.` : "Ton essai est terminé. Abonne-toi pour continuer à créer.") : balance.pack ? `Valables : ${expiries}. Utilisés après tes crédits du mois.` : "Un pack sert pour un lancement ou un mois chargé."}</span>
             </div>
           </section>
 
@@ -96,7 +96,7 @@ export function SubscriptionView({ enabled, balance, billing, beta, usage, invoi
               </>
             ) : (
               <>
-                <span className="font-serif text-[30px] font-bold leading-[1.1] text-[var(--cacao)]">{balance.unlimited ? "Compte fondatrice" : beta ? "Bêta testeuse" : "Pas encore d'abonnement"}</span>
+                <span className="font-serif text-[30px] font-bold leading-[1.1] text-[var(--cacao)]">{balance.unlimited ? "Compte fondatrice" : beta ? "Bêta testeuse" : balance.trial ? "Essai du studio" : "Pas encore d'abonnement"}</span>
                 <span className={`text-sm ${muted}`}>
                   {balance.unlimited ? "Tu n'as rien à payer." : beta ? `Ton accès est offert jusqu'au ${dayMonth(beta)}.` : `${euros(SUBSCRIPTION_CENTS)} par mois, ${MONTHLY_CREDITS} crédits inclus, sans engagement.`}
                 </span>

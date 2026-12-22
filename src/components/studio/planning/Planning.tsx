@@ -238,16 +238,16 @@ export function Planning({
         <section aria-label="Aucun pack de crédits" className={`${card} flex flex-col items-start gap-3 rounded-[22px] p-7`}>
           <span className="text-xs font-bold uppercase tracking-[0.1em] text-[var(--mocha)]">Mon abonnement</span>
           <span className="font-serif text-[46px] font-bold leading-none text-[var(--cacao)]">0</span>
-          <h2 className="m-0 font-serif text-[30px] font-semibold leading-[1.1] text-[var(--cacao)]">Aucun crédit de pack pour l&apos;instant</h2>
-          <p className={`m-0 text-sm ${muted}`}>Tes 20 crédits du mois suffisent pour 5 contenus par semaine. Un pack sert pour un lancement ou un mois chargé.</p>
-          <button type="button" onClick={() => setCredits("ton prochain contenu")} className="mt-auto rounded-full border border-[var(--cacao)] bg-transparent px-5 py-3.5 text-sm text-[var(--cacao)]">Voir les packs</button>
+          <h2 className="m-0 font-serif text-[30px] font-semibold leading-[1.1] text-[var(--cacao)]">{balance.trial ? "Ton essai est terminé" : "Aucun crédit de pack pour l'instant"}</h2>
+          <p className={`m-0 text-sm ${muted}`}>{balance.entitled ? "Tes 20 crédits du mois suffisent pour 5 contenus par semaine. Un pack sert pour un lancement ou un mois chargé." : "Les packs s'ajoutent à un abonnement au studio."}</p>
+          <button type="button" onClick={() => setCredits("ton prochain contenu")} className="mt-auto rounded-full border border-[var(--cacao)] bg-transparent px-5 py-3.5 text-sm text-[var(--cacao)]">{balance.entitled ? "Voir les packs" : "Voir l'abonnement"}</button>
         </section>
       ) : (
         <section aria-label="Crédits de pack" className={`${card} flex flex-col items-start gap-3 rounded-[22px] p-7`}>
           <span className="text-xs font-bold uppercase tracking-[0.1em] text-[var(--mocha)]">Mon abonnement</span>
           <span className="font-serif text-[46px] font-bold leading-none text-[var(--cacao)]">{balance.pack}</span>
           <p className={`m-0 text-sm ${muted}`}>
-            crédits de pack, utilisés après ceux du mois.
+            {balance.trial ? "crédits d'essai offerts pour tester le studio." : "crédits de pack, utilisés après ceux du mois."}
             {balance.packExpiries[0] && ` Les premiers expirent le ${new Date(balance.packExpiries[0].expires_at).toLocaleDateString("fr-FR")}.`}
           </p>
         </section>
